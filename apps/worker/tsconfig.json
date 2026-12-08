@@ -1,0 +1,4 @@
+{
+  "extends": "@techverse/config/tsconfig/library.json",
+  "include": ["*.ts", "jobs", "tests"]
+}

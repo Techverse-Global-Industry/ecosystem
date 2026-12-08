@@ -1,0 +1,28 @@
+{
+  "name": "@techverse/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Job runner: outbox delivery, reminders, receipts, webhooks.",
+  "scripts": {
+    "dev": "tsx watch main.ts",
+    "start": "tsx main.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@techverse/domain-ledger": "workspace:*",
+    "@techverse/domain-tenancy": "workspace:*",
+    "@techverse/platform-contracts": "workspace:*",
+    "@techverse/platform-db": "workspace:*",
+    "@techverse/platform-outbox": "workspace:*"
+  },
+  "devDependencies": {
+    "@techverse/config": "workspace:*",
+    "@techverse/testing": "workspace:*",
+    "@types/node": "^22.0.0",
+    "tsx": "^4.20.0",
+    "typescript": "~5.9.3",
+    "vitest": "^3.2.0"
+  }
+}

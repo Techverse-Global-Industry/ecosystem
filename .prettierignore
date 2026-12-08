@@ -1,0 +1,5 @@
+pnpm-lock.yaml
+docs/*.pdf
+packages/platform/db/src/generated
+packages/platform/db/prisma/migrations
+.next

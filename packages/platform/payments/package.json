@@ -1,0 +1,21 @@
+{
+  "name": "@techverse/platform-payments",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "PaymentProvider interface and adapters (manual first).",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@techverse/config": "workspace:*",
+    "@types/node": "^22.0.0",
+    "vitest": "^3.2.0",
+    "typescript": "~5.9.3"
+  }
+}

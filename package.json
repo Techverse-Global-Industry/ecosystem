@@ -1,15 +1,45 @@
 {
-  "name": "techverse-ecosystem",
+  "name": "techverse",
   "private": true,
-  "type": "module",
-  "scripts": {
-    "dev": "python3 -m shared.api.server",
-    "seed": "python3 -m shared.api.seed",
-    "test": "python3 -m unittest discover -s tests -v",
-    "test:e2e": "node tests/browser.mjs",
-    "check": "node --check shared/web/ui.js && node --check techverse-global/app.js && node --check tg-housing/app.js && node --check tg-management/app.js && python3 -m compileall -q shared/api"
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=22"
   },
-  "dependencies": {
-    "gsap": "^3.15.0"
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "lint": "eslint . --max-warnings=0",
+    "boundaries": "depcruise apps packages --config .dependency-cruiser.cjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "pnpm lint && pnpm boundaries && pnpm typecheck && pnpm test",
+    "db:generate": "pnpm --filter @techverse/platform-db generate",
+    "db:migrate": "pnpm --filter @techverse/platform-db migrate:dev",
+    "db:deploy": "pnpm --filter @techverse/platform-db migrate:deploy",
+    "db:seed": "pnpm --filter @techverse/platform-db seed",
+    "db:local": "pnpm --filter @techverse/testing db:local",
+    "db:erd": "pnpm --filter @techverse/platform-db erd"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.0",
+    "dependency-cruiser": "^16.10.0",
+    "eslint": "^9.39.0",
+    "globals": "^16.0.0",
+    "prettier": "^3.6.0",
+    "turbo": "^2.5.0",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.46.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@prisma/engines",
+      "prisma",
+      "esbuild",
+      "@embedded-postgres/linux-x64",
+      "sharp",
+      "unrs-resolver"
+    ]
   }
 }

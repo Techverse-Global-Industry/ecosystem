@@ -1,0 +1,7 @@
+packages:
+  - "apps/*"
+  - "packages/domain/*"
+  - "packages/platform/*"
+  - "packages/ui"
+  - "packages/config"
+  - "packages/testing"

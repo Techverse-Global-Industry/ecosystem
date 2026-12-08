@@ -1,0 +1,4 @@
+/* Shared design tokens as CSS variables (Checkpoint 2). */
+:root {
+  --tv-gold: #e8b04a;
+}

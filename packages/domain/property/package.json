@@ -1,0 +1,28 @@
+{
+  "name": "@techverse/domain-property",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Properties, units/rooms, media, agents, availability checks and the request basket.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@techverse/platform-contracts": "workspace:*",
+    "@techverse/platform-db": "workspace:*",
+    "@techverse/platform-outbox": "workspace:*",
+    "@techverse/platform-audit": "workspace:*",
+    "@techverse/platform-auth": "workspace:*"
+  },
+  "devDependencies": {
+    "@techverse/config": "workspace:*",
+    "@techverse/testing": "workspace:*",
+    "@types/node": "^22.0.0",
+    "vitest": "^3.2.0",
+    "typescript": "~5.9.3"
+  }
+}

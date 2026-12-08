@@ -1,0 +1,1520 @@
+// =============================================================================
+// TechVerse ecosystem — database schema (spec §30)
+//
+// One PostgreSQL database, five Postgres schemas:
+//   identity    one identity per person + role memberships per app   (platform/auth)
+//   platform    outbox, inbox, audit log, notification log           (platform/*)
+//   techverse   TechVerse Global: catalogue, orders, events, content (apps/techverse)
+//   housing     TG Housing: properties, tenancy, payments, events     (apps/housing)
+//   management  TG Management: ledger, receipts refs, comments, tasks (apps/management)
+//
+// Rules (see docs/ARCHITECTURE.md):
+//   * Each app writes only to its own schema (enforced by DB roles, see the
+//     `*_roles_and_audit` migration). Shared infra lives in identity/platform.
+//   * No foreign keys between app schemas. Cross-system references are shared
+//     IDs (e.g. Transaction.sourceRecordId) and data moves via outbox events.
+//   * App tables may reference identity.User (the shared identity).
+//   * Money is Decimal(18,2) + ISO currency (default XOF).
+//   * Every workflow state machine has a status enum.
+// =============================================================================
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["identity", "platform", "techverse", "housing", "management"]
+}
+
+// =============================================================================
+// identity
+// =============================================================================
+
+enum AppKey {
+  TECHVERSE
+  HOUSING
+  MANAGEMENT
+
+  @@schema("identity")
+}
+
+/// Role a person holds inside one app. "public" is the absence of a membership.
+enum AppRole {
+  CUSTOMER          // TechVerse student/customer
+  CONTENT_ADMIN     // TechVerse content + marketplace reviewer
+  TENANT            // TG Housing tenant
+  EVENT_CREATOR     // TG Housing event creator (max 5 initially, events only)
+  HOUSING_ADMIN     // TG Housing property/tenant/payment administration
+  MANAGEMENT_ADMIN  // TG Management (six equal admins, no super admin)
+
+  @@schema("identity")
+}
+
+enum UserStatus {
+  ACTIVE
+  LOCKED
+  DISABLED
+
+  @@schema("identity")
+}
+
+enum LoginOutcome {
+  SUCCESS
+  BAD_CREDENTIALS
+  LOCKED_OUT
+  TWO_FACTOR_REQUIRED
+  TWO_FACTOR_FAILED
+  RATE_LIMITED
+
+  @@schema("identity")
+}
+
+model User {
+  id              String     @id @default(uuid()) @db.Uuid
+  email           String?    @unique
+  phone           String?    @unique
+  displayName     String
+  passwordHash    String?    /// argon2id; never plaintext
+  status          UserStatus @default(ACTIVE)
+  failedLogins    Int        @default(0)
+  lockedUntil     DateTime?
+  twoFactorSecret String?    /// encrypted TOTP secret; required for admin roles
+  twoFactorEnabledAt DateTime?
+  emailVerifiedAt DateTime?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  memberships RoleMembership[]
+  sessions    Session[]
+  tenant       Tenant?
+  eventCreator EventCreator?
+  adminProfile AdminProfile?
+  orders       Order[]
+  entitlements Entitlement[]
+  logins      LoginActivity[]
+  resetTokens PasswordResetToken[]
+
+  @@schema("identity")
+}
+
+model RoleMembership {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  app       AppKey
+  role      AppRole
+  grantedBy String?   @db.Uuid
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, app, role])
+  @@index([app, role])
+  @@schema("identity")
+}
+
+/// One session per subdomain: `app` pins the session cookie to one app.
+model Session {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @db.Uuid
+  app        AppKey
+  tokenHash  String   @unique
+  expiresAt  DateTime
+  twoFactorVerified Boolean @default(false)
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@schema("identity")
+}
+
+model LoginActivity {
+  id         String       @id @default(uuid()) @db.Uuid
+  userId     String?      @db.Uuid
+  identifier String       /// email/phone attempted (kept for failed logins too)
+  app        AppKey
+  outcome    LoginOutcome
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime     @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([identifier, createdAt])
+  @@schema("identity")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@schema("identity")
+}
+
+// =============================================================================
+// platform — outbox, inbox, audit, notifications
+// =============================================================================
+
+enum OutboxStatus {
+  PENDING
+  DELIVERED
+  FAILED      /// gave up after max attempts; needs operator attention
+
+  @@schema("platform")
+}
+
+/// Cross-app events written in the SAME transaction as the business change.
+model OutboxEvent {
+  id             String       @id @default(uuid()) @db.Uuid
+  type           String       /// e.g. "payment.submitted"
+  version        Int          /// contract version, e.g. 1
+  sourceApp      AppKey
+  idempotencyKey String       @unique
+  payload        Json
+  status         OutboxStatus @default(PENDING)
+  attempts       Int          @default(0)
+  nextAttemptAt  DateTime     @default(now())
+  lastError      String?
+  occurredAt     DateTime     @default(now())
+  deliveredAt    DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([status, nextAttemptAt])
+  @@schema("platform")
+}
+
+/// Consumer-side de-duplication: one row per (consumer, event). Inserted in the
+/// same transaction as the consumer's side effects, so a redelivered event is
+/// skipped and nothing is recorded twice.
+model ProcessedEvent {
+  consumer    String
+  eventId     String   @db.Uuid
+  processedAt DateTime @default(now())
+
+  @@id([consumer, eventId])
+  @@schema("platform")
+}
+
+/// Append-only. The app DB roles have INSERT + SELECT only, and a trigger
+/// rejects UPDATE/DELETE for everyone (see migration).
+model AuditLog {
+  id          BigInt   @id @default(autoincrement())
+  occurredAt  DateTime @default(now())
+  app         AppKey
+  actorUserId String?  @db.Uuid /// null = system/worker
+  actorLabel  String   /// display name/email snapshot at the time
+  action      String   /// e.g. "transaction.verified"
+  targetType  String   /// e.g. "Transaction"
+  targetId    String
+  before      Json?
+  after       Json?
+  reason      String?
+  ipAddress   String?
+  requestId   String?
+
+  @@index([targetType, targetId])
+  @@index([actorUserId, occurredAt])
+  @@index([app, occurredAt])
+  @@schema("platform")
+}
+
+enum NotificationChannel {
+  IN_APP
+  WEB_PUSH
+  SMS
+  EMAIL
+  WHATSAPP_LINK
+
+  @@schema("platform")
+}
+
+enum NotificationStatus {
+  SCHEDULED
+  SENT
+  DELIVERED
+  FAILED
+  CANCELLED
+
+  @@schema("platform")
+}
+
+/// Every notification is logged: recipient, channel, type, time, delivery
+/// result and related record (spec §16, §37).
+model Notification {
+  id               String              @id @default(uuid()) @db.Uuid
+  app              AppKey
+  recipientUserId  String?             @db.Uuid
+  recipientAddress String?             /// phone/email when no account
+  channel          NotificationChannel
+  type             String              /// template key, e.g. "rent.reminder.d10"
+  title            String?
+  body             String
+  relatedType      String?
+  relatedId        String?
+  scheduledFor     DateTime            @default(now())
+  status           NotificationStatus  @default(SCHEDULED)
+  providerMessageId String?
+  deliveryResult   String?
+  sentAt           DateTime?
+  readAt           DateTime?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  @@unique([type, relatedType, relatedId, channel, scheduledFor], name: "notification_dedupe")
+  @@index([recipientUserId, createdAt])
+  @@index([status, scheduledFor])
+  @@schema("platform")
+}
+
+// =============================================================================
+// techverse — TechVerse Global
+// =============================================================================
+
+enum PublicationStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+
+  @@schema("techverse")
+}
+
+enum ProjectStatus {
+  DRAFT
+  AVAILABLE
+  UNAVAILABLE
+  ARCHIVED
+
+  @@schema("techverse")
+}
+
+enum ProjectLevel {
+  OND
+  HND
+  BSC
+  MSC
+  PHD
+  PROFESSIONAL
+  OTHER
+
+  @@schema("techverse")
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PENDING_VERIFICATION
+  PAID
+  REJECTED
+  CANCELLED
+
+  @@schema("techverse")
+}
+
+enum PaymentMethod {
+  MOBILE_MONEY
+  BANK_TRANSFER
+  CASH
+  PROVIDER   /// automated provider (Phase 2)
+
+  @@schema("techverse")
+}
+
+enum ProductStatus {
+  LIVE
+  BETA
+  IN_DEVELOPMENT
+  PLANNED
+
+  @@schema("techverse")
+}
+
+enum TvEventStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+  ARCHIVED
+
+  @@schema("techverse")
+}
+
+model Department {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @unique
+  faculty   String?  /// faculty/school where applicable
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  projects Project[]
+
+  @@schema("techverse")
+}
+
+model ProjectCategory {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @unique
+  slug      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  projects Project[]
+
+  @@schema("techverse")
+}
+
+/// Project/resource record (spec §5). Positioned as learning resources.
+model Project {
+  id            String        @id @default(uuid()) @db.Uuid
+  code          String        @unique /// human-facing unique ID, e.g. TV-PRJ-0001
+  slug          String        @unique
+  title         String
+  description   String
+  departmentId  String        @db.Uuid
+  categoryId    String        @db.Uuid
+  level         ProjectLevel
+  tags          String[]
+  year          Int?
+  version       String?
+  previewText   String?
+  previewImageKey String?
+  price         Decimal       @db.Decimal(18, 2)
+  currency      String        @default("XOF") @db.Char(3)
+  status        ProjectStatus @default(DRAFT)
+  supportContact String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  department Department      @relation(fields: [departmentId], references: [id])
+  category   ProjectCategory @relation(fields: [categoryId], references: [id])
+  files      ProjectFile[]
+  orders     Order[]
+  entitlements Entitlement[]
+  related    ProjectRelation[] @relation("ProjectRelationFrom")
+  relatedTo  ProjectRelation[] @relation("ProjectRelationTo")
+
+  @@index([status, departmentId, level, categoryId])
+  @@index([price])
+  @@schema("techverse")
+}
+
+model ProjectRelation {
+  fromId String @db.Uuid
+  toId   String @db.Uuid
+
+  from Project @relation("ProjectRelationFrom", fields: [fromId], references: [id], onDelete: Cascade)
+  to   Project @relation("ProjectRelationTo", fields: [toId], references: [id], onDelete: Cascade)
+
+  @@id([fromId, toId])
+  @@schema("techverse")
+}
+
+/// Private file in object storage; downloads require an Entitlement.
+model ProjectFile {
+  id          String   @id @default(uuid()) @db.Uuid
+  projectId   String   @db.Uuid
+  fileName    String   /// safe display name
+  storageKey  String   @unique
+  contentType String
+  sizeBytes   BigInt
+  checksum    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  project   Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  downloads DownloadLog[]
+
+  @@schema("techverse")
+}
+
+model Order {
+  id           String        @id @default(uuid()) @db.Uuid
+  reference    String        @unique /// e.g. TV-ORD-2026-000123
+  customerId   String        @db.Uuid /// identity.User
+  projectId    String        @db.Uuid
+  amount       Decimal       @db.Decimal(18, 2)
+  currency     String        @default("XOF") @db.Char(3)
+  status       OrderStatus   @default(PENDING_PAYMENT)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  customer    User             @relation(fields: [customerId], references: [id])
+  project     Project          @relation(fields: [projectId], references: [id])
+  payments    ProjectPayment[]
+  entitlement Entitlement?
+  receipt     TvReceipt?
+
+  @@index([customerId, createdAt])
+  @@index([status])
+  @@schema("techverse")
+}
+
+enum TvPaymentStatus {
+  AWAITING_PROVIDER
+  PENDING_VERIFICATION
+  VERIFIED
+  REJECTED
+  FAILED
+
+  @@schema("techverse")
+}
+
+model ProjectPayment {
+  id            String          @id @default(uuid()) @db.Uuid
+  orderId       String          @db.Uuid
+  submittedById String          @db.Uuid
+  amount        Decimal         @db.Decimal(18, 2)
+  currency      String          @default("XOF") @db.Char(3)
+  method        PaymentMethod
+  reference     String?         /// MoMo/transfer reference supplied by payer
+  providerRef   String?         @unique /// automated provider transaction id
+  status        TvPaymentStatus @default(PENDING_VERIFICATION)
+  verifiedById  String?         @db.Uuid
+  verifiedAt    DateTime?
+  rejectionReason String?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  order    Order                    @relation(fields: [orderId], references: [id])
+  evidence ProjectPaymentEvidence[]
+
+  @@index([status])
+  @@schema("techverse")
+}
+
+/// Evidence (e.g. screenshot) attached to a payment — never proof by itself.
+model ProjectPaymentEvidence {
+  id          String   @id @default(uuid()) @db.Uuid
+  paymentId   String   @db.Uuid
+  storageKey  String   @unique
+  contentType String
+  sizeBytes   BigInt
+  uploadedById String  @db.Uuid
+  createdAt   DateTime @default(now())
+
+  payment ProjectPayment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@schema("techverse")
+}
+
+/// Server-side download permission, created only after verified payment.
+model Entitlement {
+  id         String    @id @default(uuid()) @db.Uuid
+  customerId String    @db.Uuid
+  projectId  String    @db.Uuid
+  orderId    String    @unique @db.Uuid
+  grantedAt  DateTime  @default(now())
+  revokedAt  DateTime?
+  revokeReason String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  customer User    @relation(fields: [customerId], references: [id])
+  project  Project @relation(fields: [projectId], references: [id])
+  order    Order   @relation(fields: [orderId], references: [id])
+  downloads DownloadLog[]
+
+  @@unique([customerId, projectId])
+  @@schema("techverse")
+}
+
+model DownloadLog {
+  id            String   @id @default(uuid()) @db.Uuid
+  entitlementId String   @db.Uuid
+  fileId        String   @db.Uuid
+  ipAddress     String?
+  createdAt     DateTime @default(now())
+
+  entitlement Entitlement @relation(fields: [entitlementId], references: [id])
+  file        ProjectFile @relation(fields: [fileId], references: [id])
+
+  @@index([entitlementId])
+  @@schema("techverse")
+}
+
+model TvReceipt {
+  id            String   @id @default(uuid()) @db.Uuid
+  receiptNumber String   @unique
+  orderId       String   @unique @db.Uuid
+  storageKey    String?  /// generated PDF
+  issuedAt      DateTime @default(now())
+  createdAt     DateTime @default(now())
+
+  order Order @relation(fields: [orderId], references: [id])
+
+  @@map("Receipt")
+  @@schema("techverse")
+}
+
+/// TechVerse product/application showcase (spec §4).
+model Product {
+  id          String        @id @default(uuid()) @db.Uuid
+  slug        String        @unique
+  name        String
+  tagline     String?
+  description String
+  purpose     String?
+  status      ProductStatus
+  features    String[]
+  mediaKeys   String[]
+  url         String?
+  sortOrder   Int           @default(0)
+  publication PublicationStatus @default(DRAFT)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@schema("techverse")
+}
+
+model Service {
+  id          String            @id @default(uuid()) @db.Uuid
+  slug        String            @unique
+  name        String
+  summary     String
+  description String
+  sortOrder   Int               @default(0)
+  publication PublicationStatus @default(DRAFT)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@schema("techverse")
+}
+
+/// Courses/Training public module (spec §4). Not in §30's entity list; see DECISIONS.md D-011.
+model Course {
+  id          String            @id @default(uuid()) @db.Uuid
+  slug        String            @unique
+  title       String
+  summary     String
+  description String
+  format      String?           /// e.g. "In person, Cotonou" / "Online"
+  duration    String?
+  price       Decimal?          @db.Decimal(18, 2)
+  currency    String            @default("XOF") @db.Char(3)
+  enrolUrl    String?
+  publication PublicationStatus @default(DRAFT)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@schema("techverse")
+}
+
+model CommunityLink {
+  id          String            @id @default(uuid()) @db.Uuid
+  label       String
+  url         String
+  platform    String            /// e.g. "whatsapp"
+  description String?
+  isPrimary   Boolean           @default(false)
+  publication PublicationStatus @default(DRAFT)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@schema("techverse")
+}
+
+model Announcement {
+  id          String            @id @default(uuid()) @db.Uuid
+  title       String
+  body        String
+  publishedAt DateTime?
+  expiresAt   DateTime?
+  publication PublicationStatus @default(DRAFT)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@schema("techverse")
+}
+
+/// TechVerse events: authored by TechVerse admins, or projected from approved
+/// TG Housing events via the `event.approved` contract (sourceEventId).
+model TvEvent {
+  id            String        @id @default(uuid()) @db.Uuid
+  slug          String        @unique
+  title         String
+  organizer     String
+  startsAt      DateTime
+  endsAt        DateTime?
+  location      String
+  description   String
+  flyerKey      String?
+  registrationUrl String?
+  status        TvEventStatus @default(DRAFT)
+  highlightUntil DateTime?    /// subtle temporary homepage highlight
+  sourceApp     AppKey?       /// null = authored here
+  sourceEventId String?       @unique @db.Uuid
+  createdById   String?       @db.Uuid
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([status, startsAt])
+  @@map("Event")
+  @@schema("techverse")
+}
+
+// =============================================================================
+// housing — TG Housing
+// =============================================================================
+
+enum PropertyType {
+  SELF_CONTAINED
+  ROOM_AND_PARLOUR
+  APARTMENT          /// use `bedrooms` for 2/3/4/5-bedroom configurations
+  HOUSE
+  COMPLETE_BUILDING
+  LAND
+  SERVICE_APARTMENT
+  OTHER
+
+  @@schema("housing")
+}
+
+enum PropertySource {
+  DIRECT   /// TG Housing has direct access / controls the property
+  AGENT    /// supplied by an external agent
+
+  @@schema("housing")
+}
+
+enum VerificationStatus {
+  VERIFIED
+  UNCONFIRMED
+
+  @@schema("housing")
+}
+
+enum Availability {
+  AVAILABLE
+  UNAVAILABLE
+  OCCUPIED
+  PENDING_VERIFICATION
+
+  @@schema("housing")
+}
+
+enum ListingStatus {
+  DRAFT
+  PENDING_REVIEW
+  PUBLISHED
+  ARCHIVED
+
+  @@schema("housing")
+}
+
+enum MediaKind {
+  PHOTO
+  VIDEO
+
+  @@schema("housing")
+}
+
+enum PropertyRequestStatus {
+  SUBMITTED
+  REVIEWING
+  AVAILABILITY_CHECKING
+  OPTIONS_CONFIRMED
+  PARTIALLY_AVAILABLE
+  NONE_AVAILABLE
+  CUSTOMER_CONTACTED
+  CLOSED
+
+  @@schema("housing")
+}
+
+enum RequestItemOutcome {
+  PENDING
+  AVAILABLE
+  UNAVAILABLE
+
+  @@schema("housing")
+}
+
+enum ContactMethod {
+  PHONE
+  WHATSAPP
+  SMS
+  EMAIL
+
+  @@schema("housing")
+}
+
+enum OnboardingStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+
+  @@schema("housing")
+}
+
+enum TenancyStatus {
+  PENDING_VERIFICATION
+  ACTIVE
+  ENDED
+  TERMINATED
+
+  @@schema("housing")
+}
+
+enum RentPaymentStatus {
+  AWAITING_PROVIDER     /// automated: waiting for server-side confirmation
+  PENDING_VERIFICATION  /// manual: evidence submitted, awaiting admin
+  VERIFIED
+  REJECTED
+  FAILED
+  ADJUSTED              /// superseded by an adjustment record
+
+  @@schema("housing")
+}
+
+enum RentPaymentMethod {
+  MOBILE_MONEY
+  BANK_TRANSFER
+  CASH
+  PROVIDER
+
+  @@schema("housing")
+}
+
+enum TenantDocumentKind {
+  ONBOARDING_FORM
+  LEASE
+  RECEIPT
+  ID_DOCUMENT
+  OTHER
+
+  @@schema("housing")
+}
+
+enum HousingEventStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+  PUBLISHED
+  ARCHIVED
+
+  @@schema("housing")
+}
+
+model Property {
+  id           String             @id @default(uuid()) @db.Uuid
+  code         String             @unique /// e.g. TGH-P-0001
+  slug         String             @unique
+  title        String
+  description  String
+  type         PropertyType
+  bedrooms     Int?
+  bathrooms    Int?
+  country      String             @default("BJ") @db.Char(2)
+  city         String
+  area         String             /// neighbourhood, e.g. "Fidjrossè"
+  addressPrivate String?          /// exact address, internal only
+  latitude     Decimal?           @db.Decimal(9, 6)
+  longitude    Decimal?           @db.Decimal(9, 6)
+  price        Decimal            @db.Decimal(18, 2)
+  currency     String             @default("XOF") @db.Char(3)
+  pricePeriod  String             @default("month") /// month | year | once
+  source       PropertySource
+  verification VerificationStatus @default(UNCONFIRMED)
+  availability Availability       @default(PENDING_VERIFICATION)
+  listingStatus ListingStatus     @default(DRAFT)
+  amenities    String[]
+  isTgControlled Boolean          @default(false)
+  lastCheckedAt DateTime?         /// stale-data detection (spec §36)
+  createdById  String?            @db.Uuid
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  units        Unit[]
+  media        PropertyMedia[]
+  agentLinks   PropertyAgentLink[]
+  checks       AvailabilityCheck[]
+  requestItems PropertyRequestItem[]
+
+  @@index([listingStatus, type, city, availability])
+  @@index([price])
+  @@schema("housing")
+}
+
+/// Unit or room inside a property (e.g. Mini Service Apartment rooms).
+model Unit {
+  id           String       @id @default(uuid()) @db.Uuid
+  propertyId   String       @db.Uuid
+  code         String       @unique /// e.g. MSA-R1
+  name         String       /// e.g. "Room 1"
+  amenities    String[]
+  price        Decimal      @db.Decimal(18, 2)
+  currency     String       @default("XOF") @db.Char(3)
+  pricePeriod  String       @default("month")
+  availability Availability @default(AVAILABLE)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  property   Property        @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  media      PropertyMedia[]
+  tenancies  Tenancy[]
+  qrCodes    UnitQrCode[]
+  onboardings TenantOnboarding[]
+
+  @@unique([propertyId, name])
+  @@schema("housing")
+}
+
+/// Videos are streamed through the video CDN (streamId); photos via storage.
+model PropertyMedia {
+  id          String    @id @default(uuid()) @db.Uuid
+  propertyId  String    @db.Uuid
+  unitId      String?   @db.Uuid
+  kind        MediaKind
+  storageKey  String?   /// photo / poster image
+  streamId    String?   /// Cloudflare/Bunny Stream video id
+  posterKey   String?
+  durationSec Int?
+  caption     String?
+  sortOrder   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  unit     Unit?    @relation(fields: [unitId], references: [id], onDelete: SetNull)
+
+  @@index([propertyId, sortOrder])
+  @@schema("housing")
+}
+
+/// Internal agent registry — never exposed publicly.
+model Agent {
+  id            String   @id @default(uuid()) @db.Uuid
+  code          String   @unique /// e.g. AGT-0001
+  name          String
+  phone         String
+  whatsapp      String?
+  email         String?
+  notes         String?  /// internal only
+  commissionTerms String? /// internal only
+  dateReceived  DateTime @default(now())
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  properties PropertyAgentLink[]
+  checks     AvailabilityCheck[]
+
+  @@schema("housing")
+}
+
+model PropertyAgentLink {
+  propertyId   String   @db.Uuid
+  agentId      String   @db.Uuid
+  receivedAt   DateTime @default(now())
+  isPrimary    Boolean  @default(true)
+  notes        String?
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  agent    Agent    @relation(fields: [agentId], references: [id])
+
+  @@id([propertyId, agentId])
+  @@schema("housing")
+}
+
+model AvailabilityCheck {
+  id          String       @id @default(uuid()) @db.Uuid
+  propertyId  String       @db.Uuid
+  agentId     String?      @db.Uuid
+  checkedById String       @db.Uuid
+  result      Availability
+  notes       String?
+  checkedAt   DateTime     @default(now())
+  requestItemId String?    @db.Uuid
+
+  property    Property             @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  agent       Agent?               @relation(fields: [agentId], references: [id])
+  requestItem PropertyRequestItem? @relation(fields: [requestItemId], references: [id])
+
+  @@index([propertyId, checkedAt])
+  @@schema("housing")
+}
+
+/// Multi-property request basket (spec §10).
+model PropertyRequest {
+  id              String                @id @default(uuid()) @db.Uuid
+  reference       String                @unique /// e.g. TGH-REQ-2026-000045
+  customerUserId  String?               @db.Uuid
+  contactName     String
+  contactPhone    String
+  contactEmail    String?
+  preferredContact ContactMethod
+  notes           String?
+  status          PropertyRequestStatus @default(SUBMITTED)
+  assignedToId    String?               @db.Uuid
+  closedAt        DateTime?
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+
+  items   PropertyRequestItem[]
+  history PropertyRequestStatusChange[]
+
+  @@index([status, createdAt])
+  @@schema("housing")
+}
+
+model PropertyRequestItem {
+  id         String             @id @default(uuid()) @db.Uuid
+  requestId  String             @db.Uuid
+  propertyId String             @db.Uuid
+  outcome    RequestItemOutcome @default(PENDING)
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+
+  request  PropertyRequest     @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  property Property            @relation(fields: [propertyId], references: [id])
+  checks   AvailabilityCheck[]
+
+  @@unique([requestId, propertyId])
+  @@schema("housing")
+}
+
+model PropertyRequestStatusChange {
+  id          String                @id @default(uuid()) @db.Uuid
+  requestId   String                @db.Uuid
+  fromStatus  PropertyRequestStatus?
+  toStatus    PropertyRequestStatus
+  changedById String?               @db.Uuid
+  note        String?
+  createdAt   DateTime              @default(now())
+
+  request PropertyRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([requestId, createdAt])
+  @@schema("housing")
+}
+
+/// Tenant profile; one per identity user.
+model Tenant {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @unique @db.Uuid /// identity.User
+  fullName    String
+  phone       String
+  email       String?
+  photoKey    String?
+  idNumberEnc String?  /// encrypted, private
+  emergencyContact String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user        User               @relation(fields: [userId], references: [id])
+  tenancies   Tenancy[]
+  onboardings TenantOnboarding[]
+  documents   TenantDocument[]
+
+  @@schema("housing")
+}
+
+/// Printable QR for a unit; scanning opens onboarding pre-identifying the unit.
+model UnitQrCode {
+  id        String    @id @default(uuid()) @db.Uuid
+  unitId    String    @db.Uuid
+  token     String    @unique /// opaque, unguessable
+  createdById String  @db.Uuid
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  unit Unit @relation(fields: [unitId], references: [id], onDelete: Cascade)
+
+  @@schema("housing")
+}
+
+/// QR onboarding submission — must be verified before a tenancy is linked.
+model TenantOnboarding {
+  id           String           @id @default(uuid()) @db.Uuid
+  tenantId     String           @db.Uuid
+  unitId       String           @db.Uuid
+  qrCodeId     String?          @db.Uuid
+  formData     Json
+  status       OnboardingStatus @default(SUBMITTED)
+  reviewedById String?          @db.Uuid
+  reviewedAt   DateTime?
+  rejectionReason String?
+  tenancyId    String?          @unique @db.Uuid
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  tenant  Tenant   @relation(fields: [tenantId], references: [id])
+  unit    Unit     @relation(fields: [unitId], references: [id])
+  tenancy Tenancy? @relation(fields: [tenancyId], references: [id])
+
+  @@index([status])
+  @@schema("housing")
+}
+
+model Tenancy {
+  id          String        @id @default(uuid()) @db.Uuid
+  reference   String        @unique /// e.g. TGH-TEN-0007
+  tenantId    String        @db.Uuid
+  unitId      String        @db.Uuid
+  startDate   DateTime      @db.Date
+  endDate     DateTime?     @db.Date
+  rentAmount  Decimal       @db.Decimal(18, 2)
+  currency    String        @default("XOF") @db.Char(3)
+  rentPeriod  String        @default("month")
+  dueDay      Int           /// day of month rent is due (1-28)
+  nextDueDate DateTime?     @db.Date
+  status      TenancyStatus @default(PENDING_VERIFICATION)
+  verifiedById String?      @db.Uuid
+  verifiedAt  DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  tenant     Tenant            @relation(fields: [tenantId], references: [id])
+  unit       Unit              @relation(fields: [unitId], references: [id])
+  payments   RentPayment[]
+  documents  TenantDocument[]
+  onboarding TenantOnboarding?
+
+  @@index([unitId, status])
+  @@index([status, nextDueDate])
+  @@schema("housing")
+}
+
+model RentPayment {
+  id            String            @id @default(uuid()) @db.Uuid
+  reference     String            @unique /// unique transaction ID, e.g. TGH-PAY-2026-000310
+  tenancyId     String            @db.Uuid
+  periodStart   DateTime          @db.Date
+  periodEnd     DateTime          @db.Date
+  amount        Decimal           @db.Decimal(18, 2)
+  currency      String            @default("XOF") @db.Char(3)
+  paidAt        DateTime
+  method        RentPaymentMethod
+  payerReference String?          /// MoMo/transfer reference from tenant
+  providerRef   String?           @unique
+  status        RentPaymentStatus @default(PENDING_VERIFICATION)
+  submittedById String            @db.Uuid
+  verifiedById  String?           @db.Uuid
+  verifiedAt    DateTime?
+  rejectionReason String?
+  adjustsPaymentId String?        @db.Uuid /// correction of an earlier record
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  tenancy    Tenancy           @relation(fields: [tenancyId], references: [id])
+  evidence   PaymentEvidence[]
+  receipt    HousingReceipt?
+  adjusts    RentPayment?      @relation("RentPaymentAdjustment", fields: [adjustsPaymentId], references: [id])
+  adjustments RentPayment[]    @relation("RentPaymentAdjustment")
+
+  @@index([tenancyId, periodStart])
+  @@index([status])
+  @@schema("housing")
+}
+
+model PaymentEvidence {
+  id           String   @id @default(uuid()) @db.Uuid
+  paymentId    String   @db.Uuid
+  storageKey   String   @unique
+  contentType  String
+  sizeBytes    BigInt
+  uploadedById String   @db.Uuid
+  createdAt    DateTime @default(now())
+
+  payment RentPayment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@schema("housing")
+}
+
+model HousingReceipt {
+  id            String   @id @default(uuid()) @db.Uuid
+  receiptNumber String   @unique /// e.g. TGH-RCT-2026-000310
+  paymentId     String   @unique @db.Uuid
+  storageKey    String?  /// generated PDF
+  issuedAt      DateTime @default(now())
+  createdAt     DateTime @default(now())
+
+  payment RentPayment @relation(fields: [paymentId], references: [id])
+
+  @@map("Receipt")
+  @@schema("housing")
+}
+
+model TenantDocument {
+  id           String             @id @default(uuid()) @db.Uuid
+  tenantId     String             @db.Uuid
+  tenancyId    String?            @db.Uuid
+  kind         TenantDocumentKind
+  title        String
+  storageKey   String             @unique
+  contentType  String
+  sizeBytes    BigInt
+  uploadedById String             @db.Uuid
+  signedAt     DateTime?          /// e-signature: Phase 2, legal review required
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  tenant  Tenant   @relation(fields: [tenantId], references: [id])
+  tenancy Tenancy? @relation(fields: [tenancyId], references: [id])
+
+  @@index([tenantId])
+  @@schema("housing")
+}
+
+/// Event-creator profile (five accounts initially; events only).
+model EventCreator {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @unique @db.Uuid /// identity.User
+  displayName String
+  organization String?
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  user   User           @relation(fields: [userId], references: [id])
+  events HousingEvent[]
+
+  @@schema("housing")
+}
+
+model HousingEvent {
+  id            String             @id @default(uuid()) @db.Uuid
+  slug          String             @unique
+  creatorId     String             @db.Uuid
+  title         String
+  organizer     String
+  startsAt      DateTime
+  endsAt        DateTime?
+  country       String             @db.Char(2) /// BJ, NG, ...
+  city          String
+  venue         String
+  description   String
+  flyerKey      String?
+  registrationUrl String?
+  status        HousingEventStatus @default(DRAFT)
+  submittedAt   DateTime?
+  reviewedById  String?            @db.Uuid
+  reviewedAt    DateTime?
+  rejectionReason String?
+  publishedAt   DateTime?
+  highlightUntil DateTime?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  creator EventCreator @relation(fields: [creatorId], references: [id])
+
+  @@index([status, startsAt])
+  @@map("Event")
+  @@schema("housing")
+}
+
+// =============================================================================
+// management — TG Management
+// =============================================================================
+
+enum TransactionDirection {
+  INCOME
+  EXPENSE
+
+  @@schema("management")
+}
+
+enum TransactionStatus {
+  DRAFT
+  PENDING_VERIFICATION
+  VERIFIED
+  REJECTED
+  CANCELLED
+  ADJUSTED   /// corrected by a later adjustment record (never edited in place)
+
+  @@schema("management")
+}
+
+enum SourceSystem {
+  MANAGEMENT  /// entered manually by an admin
+  TECHVERSE
+  HOUSING
+
+  @@schema("management")
+}
+
+enum TaskStatus {
+  BACKLOG
+  PLANNED
+  IN_PROGRESS
+  BLOCKED
+  REVIEW
+  COMPLETED
+  CANCELLED
+
+  @@schema("management")
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+
+  @@schema("management")
+}
+
+enum CommentTarget {
+  TRANSACTION
+  TASK
+  PLAN
+  PROPERTY
+  TENANT
+  BUSINESS_ENTITY
+  OTHER
+
+  @@schema("management")
+}
+
+/// Six equal admins; each has an individual account (identity.User).
+model AdminProfile {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @unique @db.Uuid
+  fullName  String
+  title     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@schema("management")
+}
+
+model BusinessEntity {
+  id        String   @id @default(uuid()) @db.Uuid
+  code      String   @unique /// e.g. TVG, TGH
+  name      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  properties   PropertyReference[]
+  transactions Transaction[]
+
+  @@schema("management")
+}
+
+/// Shared-ID reference to a TG Housing property/unit (no cross-schema FK).
+model PropertyReference {
+  id               String   @id @default(uuid()) @db.Uuid
+  businessEntityId String   @db.Uuid
+  housingPropertyId String  @db.Uuid
+  housingUnitId    String?  @db.Uuid
+  label            String   /// snapshot, e.g. "Mini Service Apartment — Room 2"
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  businessEntity BusinessEntity @relation(fields: [businessEntityId], references: [id])
+  transactions   Transaction[]
+
+  @@unique([housingPropertyId, housingUnitId])
+  @@schema("management")
+}
+
+/// Shared-ID reference to a person (tenant/customer) in another system.
+model CustomerReference {
+  id             String   @id @default(uuid()) @db.Uuid
+  identityUserId String?  @unique @db.Uuid
+  displayName    String
+  phone          String?
+  email          String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  transactions Transaction[]
+
+  @@schema("management")
+}
+
+model TransactionCategory {
+  id        String               @id @default(uuid()) @db.Uuid
+  slug      String               @unique
+  name      String
+  direction TransactionDirection
+  isActive  Boolean              @default(true)
+  createdAt DateTime             @default(now())
+  updatedAt DateTime             @updatedAt
+
+  transactions Transaction[]
+
+  @@schema("management")
+}
+
+/// Ledger record (spec §21). Verified records are never edited destructively:
+/// corrections create an adjustment record (adjustsId) + audit entries.
+model Transaction {
+  id               String               @id @default(uuid()) @db.Uuid
+  reference        String               @unique /// e.g. TGM-TXN-2026-000812
+  businessEntityId String               @db.Uuid
+  categoryId       String               @db.Uuid
+  direction        TransactionDirection
+  amount           Decimal              @db.Decimal(18, 2)
+  currency         String               @default("XOF") @db.Char(3)
+  occurredAt       DateTime
+  propertyRefId    String?              @db.Uuid
+  customerRefId    String?              @db.Uuid
+  paymentMethod    String?
+  paymentReference String?
+  status           TransactionStatus    @default(DRAFT)
+  sourceSystem     SourceSystem         @default(MANAGEMENT)
+  sourceRecordId   String?              /// shared ID of the source payment/order
+  sourceEventId    String?              @unique @db.Uuid /// outbox event that created it
+  submittedById    String?              @db.Uuid /// null when created from a source system event
+  submittedByLabel String               /// who submitted (admin or source-app user)
+  verifiedById     String?              @db.Uuid
+  verifiedAt       DateTime?
+  rejectionReason  String?
+  notes            String?
+  adjustsId        String?              @db.Uuid
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+
+  businessEntity BusinessEntity        @relation(fields: [businessEntityId], references: [id])
+  category       TransactionCategory   @relation(fields: [categoryId], references: [id])
+  propertyRef    PropertyReference?    @relation(fields: [propertyRefId], references: [id])
+  customerRef    CustomerReference?    @relation(fields: [customerRefId], references: [id])
+  evidence       TransactionEvidence[]
+  receiptRefs    ReceiptReference[]
+  adjusts        Transaction?          @relation("TransactionAdjustment", fields: [adjustsId], references: [id])
+  adjustments    Transaction[]         @relation("TransactionAdjustment")
+
+  @@unique([sourceSystem, sourceRecordId])
+  @@index([businessEntityId, occurredAt])
+  @@index([status, occurredAt])
+  @@index([categoryId])
+  @@schema("management")
+}
+
+model TransactionEvidence {
+  id            String   @id @default(uuid()) @db.Uuid
+  transactionId String   @db.Uuid
+  storageKey    String   /// may point at source-app evidence (copied/signed)
+  contentType   String
+  sizeBytes     BigInt
+  sourceSystem  SourceSystem @default(MANAGEMENT)
+  uploadedByLabel String
+  createdAt     DateTime @default(now())
+
+  transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+
+  @@schema("management")
+}
+
+/// Reference to a receipt issued by any system, linked to its transaction.
+model ReceiptReference {
+  id            String       @id @default(uuid()) @db.Uuid
+  transactionId String       @db.Uuid
+  receiptNumber String       @unique
+  issuedBy      SourceSystem
+  sourceReceiptId String?    @db.Uuid
+  storageKey    String?
+  issuedAt      DateTime
+  createdAt     DateTime     @default(now())
+
+  transaction Transaction @relation(fields: [transactionId], references: [id])
+
+  @@schema("management")
+}
+
+/// Comments attached to a record (not a general chat). Never deleted.
+model Comment {
+  id          String        @id @default(uuid()) @db.Uuid
+  targetType  CommentTarget
+  targetId    String
+  authorId    String        @db.Uuid
+  authorLabel String
+  body        String
+  parentId    String?       @db.Uuid
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  parent  Comment?  @relation("CommentThread", fields: [parentId], references: [id])
+  replies Comment[] @relation("CommentThread")
+
+  @@index([targetType, targetId, createdAt])
+  @@schema("management")
+}
+
+/// "Project/Plan" from spec §30 — a grouping of tasks (planning module).
+model Plan {
+  id          String       @id @default(uuid()) @db.Uuid
+  title       String
+  description String?
+  priority    TaskPriority @default(MEDIUM)
+  ownerId     String?      @db.Uuid
+  dueDate     DateTime?    @db.Date
+  status      TaskStatus   @default(PLANNED)
+  createdById String       @db.Uuid
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  tasks Task[]
+
+  @@schema("management")
+}
+
+model Task {
+  id           String       @id @default(uuid()) @db.Uuid
+  planId       String?      @db.Uuid
+  title        String
+  description  String?
+  priority     TaskPriority @default(MEDIUM)
+  assigneeId   String?      @db.Uuid /// responsible person (admin user id)
+  dueDate      DateTime?    @db.Date
+  status       TaskStatus   @default(BACKLOG)
+  businessEntityId String?  @db.Uuid
+  createdById  String       @db.Uuid
+  completedAt  DateTime?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  plan        Plan?            @relation(fields: [planId], references: [id])
+  attachments TaskAttachment[]
+
+  @@index([status, dueDate])
+  @@index([assigneeId])
+  @@schema("management")
+}
+
+model TaskAttachment {
+  id          String   @id @default(uuid()) @db.Uuid
+  taskId      String   @db.Uuid
+  fileName    String
+  storageKey  String   @unique
+  contentType String
+  sizeBytes   BigInt
+  uploadedById String  @db.Uuid
+  createdAt   DateTime @default(now())
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@schema("management")
+}
+
+/// Saved report filters / snapshots (spec §30 "ReportSnapshot/Query configuration").
+model SavedReport {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String
+  filters     Json     /// date range, business, property, category, status
+  snapshot    Json?    /// computed figures at the time (optional)
+  createdById String   @db.Uuid
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@schema("management")
+}
