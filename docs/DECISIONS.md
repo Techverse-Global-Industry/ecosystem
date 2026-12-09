@@ -44,7 +44,7 @@ This machine has no Docker or Postgres, so `embedded-postgres` runs a **real** P
 
 This keeps approval inside TG Housing, where the event creators live (spec §9, §17), and still lets TechVerse show them.
 
-### D-009 Receipts are issued by the source app ⚑
+### D-009 Receipts are issued by the source app (resolved by D-054)
 
 This follows the master prompt §1c. When TG Management verifies a payment, `payment.verified` flows back and TG Housing (rent) or TechVerse (project sale) issues the receipt. That's why `housing.Receipt` and `techverse.Receipt` exist. TG Management keeps a `ReceiptReference` linked to the transaction, sent back through `receipt.issued`, which matches spec §30's "ReceiptReference". **Resolved in Checkpoint 6 (D-054):** income entered directly in TG Management gets a TGM receipt.
 
@@ -167,9 +167,9 @@ Many users in Benin are phone-first. Better Auth's phone-number plugin can add S
 
 Better Auth's limiter (10 sign-ins per minute per IP, plus stricter limits on sign-up and reset) uses memory, so on Vercel each instance counts separately. The per-account lockout is stored in the database and is global. For production, move the limiter to shared storage (database or Redis); decide in Checkpoint 7.
 
-### D-032 Separation of duties for verification ⚑
+### D-032 Separation of duties for verification (resolved by D-056)
 
-The spec says all six admins have equal power and doesn't say whether an admin may verify a transaction they entered themselves. Right now they can (it's audited). **Should we block self-verification?**
+The spec says all six admins have equal power and doesn't say whether an admin may verify a transaction they entered themselves. **Resolved 2026-12-09 (D-056):** a second admin must verify or reject.
 
 ### D-033 Turbo task ordering
 
