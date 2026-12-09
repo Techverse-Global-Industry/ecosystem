@@ -73,7 +73,7 @@ export async function saveListingAction(_p: FormState, f: FormData): Promise<For
       city: str(f, "city"),
       area: str(f, "area"),
       addressPrivate: orNull(str(f, "addressPrivate")),
-      price: str(f, "price").replace(/[\s ]/g, ""),
+      price: str(f, "price").replace(/[\s\u202f]/g, ""),
       pricePeriod: str(f, "pricePeriod") as "month",
       source: str(f, "source") as "DIRECT",
       agentId: orNull(str(f, "agentId")),
@@ -167,7 +167,7 @@ export async function reviewOnboardingAction(_p: FormState, f: FormData): Promis
       await approveOnboarding(db, await currentActor(), {
         onboardingId: str(f, "onboardingId"),
         startDate: str(f, "startDate"),
-        rentAmount: str(f, "rentAmount").replace(/[\s ]/g, ""),
+        rentAmount: str(f, "rentAmount").replace(/[\s\u202f]/g, ""),
         dueDay: Number(str(f, "dueDay")),
       });
     } else {

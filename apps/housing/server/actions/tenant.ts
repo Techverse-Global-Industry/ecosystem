@@ -24,7 +24,7 @@ export async function payRentAction(_p: FormState, f: FormData): Promise<FormSta
   try {
     await submitManualRentPayment(db, actor, {
       tenancyId: str(f, "tenancyId"),
-      amount: str(f, "amount").replace(/[\s .,]/g, ""),
+      amount: str(f, "amount").replace(/[\s\u202f.,]/g, ""),
       paidAt: new Date(
         `${str(f, "paidOn") || new Date().toISOString().slice(0, 10)}T12:00:00+01:00`,
       ),

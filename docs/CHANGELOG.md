@@ -1,5 +1,49 @@
 # Changelog
 
+## Checkpoint 5: TG Housing (2026-12-09)
+
+### Added
+
+- **Domain packages:**
+  - **property:** listing search that never exposes agents, notes or exact addresses; the request basket's state machine, whose outcome is derived from the per-property checks; availability checks through the source agent with last-checked times; instant room status; listing and agent admin; stale-listing detection.
+  - **tenancy:** unit QR codes; onboarding that's verified before anything is linked; tenant dashboard; rent payment results (receipt, next due date, notification, `receipt.issued`).
+  - **events:** creator drafts and submission; housing-admin approval (publishes and sends to TechVerse) or rejection with a reason.
+- **`platform/documents`:** shared receipt PDFs and printable unit QR posters. TechVerse receipts now use it too.
+- **Worker:** consumer for rent payment results.
+- **Public pages:** home (aerial hero with live area counts, latest listings, the verified-vs-agent explanation, events, a temporary event highlight), listings search, listing detail (rooms, video when configured), request basket, request sent, events, QR onboarding, sign-up.
+- **Tenant portal:** dashboard (next due date, overdue flag, payments and receipts, documents, updates), rent payment with evidence, receipt PDF.
+- **Welcome page:** onboarding status and rejection reasons.
+- **Event creators:** their events, create, edit, submit; rejection reasons shown.
+- **Housing admin:** overview with counts and stale listings; requests with agent checks and next steps; listings with media, room switches, QR posters and direct verification; the agent registry; the onboarding queue; tenants with overdue flags; event review.
+
+### Verified
+
+- **Tests:** 99 pass. New: 9 TG Housing end-to-end tests on real Postgres, plus 3 document tests.
+- **Browser, end to end:**
+  - **Request basket:** a visitor picks properties and sends one request. A housing admin is forced through 2FA enrolment, reviews it, checks each property with its source agent, sees it move to "Partially available" automatically, marks the customer contacted, and the full history is recorded.
+  - **Onboarding:** an onboarding is approved and the tenant's dashboard opens.
+  - **Rent:** the tenant pays with evidence, TG Management verifies, receipt `TGH-RCT-2026-000001` comes back, the next due date moves to 1 February 2027, and the receipt PDF downloads.
+  - **Events:** an event is approved and appears on TG Housing and TechVerse.
+  - **Access:** a tenant is refused admin and creator pages.
+- **Other checks:**
+  - every public and tenant page fits at 375 px
+  - framing is refused (`X-Frame-Options`)
+  - lint, boundaries, typecheck (21 packages) and format pass, and all three apps build
+
+### Fixed along the way
+
+- Quick clicks on "Add to request" overwrote each other.
+- The seeded request reference collided with the first real request.
+- Hero contrast and card layout on narrow screens.
+- Availability checks now default to the property's source agent.
+- Invisible space characters in regular expressions are now explicit escapes.
+
+### Not done / known gaps
+
+- Cloudflare Stream video upload and the real payment details are pending (D-045, D-052).
+- SMS rent reminders are Phase 2.
+- The event-creator screens were covered by tests; in the browser, only the approval side was exercised.
+
 ## Checkpoint 4: TechVerse Global + Projects marketplace (2026-12-09)
 
 ### Added

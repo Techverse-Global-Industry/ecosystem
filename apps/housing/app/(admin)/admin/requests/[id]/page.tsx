@@ -118,7 +118,11 @@ export default async function RequestDetail({ params }: { params: Promise<{ id: 
                 </Field>
                 <Field label="Checked with">
                   {({ id }) => (
-                    <Select id={id} name="agentId">
+                    <Select
+                      id={id}
+                      name="agentId"
+                      defaultValue={it.property.agentLinks[0]?.agentId ?? ""}
+                    >
                       <option value="">Directly</option>
                       {it.property.agentLinks.map((l) => (
                         <option key={l.agentId} value={l.agentId}>

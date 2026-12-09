@@ -6,6 +6,6 @@
 const WIN_ANSI_EXTRA = "€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ";
 export function toWinAnsi(s: string): string {
   return s
-    .replace(/[    ]/g, " ")
+    .replace(/[\u00a0\u2007\u2009\u202f]/g, " ")
     .replace(/[^\x20-\x7e¡-ÿ]/g, (c) => (WIN_ANSI_EXTRA.includes(c) ? c : "?"));
 }

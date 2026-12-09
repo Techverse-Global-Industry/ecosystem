@@ -234,3 +234,40 @@ Search uses `ILIKE`-style matching on title, description, tags and code, with ev
 ### D-044 Projected events are highlighted until they start, or at most 3 days ⚑
 
 Approved TG Housing events appear on TechVerse with a temporary home-page highlight: a small toast, shown once per browser session. Tell me if you want a different window.
+
+## TG Housing (Checkpoint 5, 2026-12-09)
+
+### D-045 Listing video through a streaming service ⚑
+
+Listings store a Cloudflare Stream video ID, never a raw MP4 (CLAUDE.md §2). Playback uses the adaptive stream and its thumbnail as the poster, and works only when `STREAM_CUSTOMER_CODE` is set. Until then, listings show photos or the honest placeholder. **Cloudflare Stream (or Bunny Stream) is a paid service and needs your approval.** Uploading videos to it from the admin screen comes after approval; for now staff paste the video ID.
+
+### D-046 New `platform/documents` package
+
+Receipts (TechVerse and TG Housing) and unit QR posters share one PDF package, so each app doesn't keep its own renderer. It isn't in the original layout, but it's infrastructure with no business rules, so it belongs in `platform`.
+
+### D-047 The request basket lives in the visitor's browser ⚑
+
+- **No account needed:** visitors choose up to five properties (spec §10) and send them as one request. The basket is kept in the browser until then.
+- **No public status page:** request references are sequential and therefore guessable. Staff contact the customer the way they chose, and signed-in customers can see their own requests. **Tell me if you want a tracking link instead.**
+
+### D-048 Agent listings: publishing is the approval, "unconfirmed" until verified
+
+- **Approval:** only housing admins create listings, so publishing an agent-supplied listing is the approval (spec §39). It still shows "Agent listing · unconfirmed" until staff record a direct check, and the page explains that availability is confirmed when someone asks.
+- **Reset on change:** changing a listing's source resets its verification.
+- **Checks:** every check records who, when, through which agent and the result, and updates the "last checked" time (spec §36).
+
+### D-049 QR onboarding: account first, role last
+
+Scanning a QR code identifies the unit. The person creates an account and sends their details, but gets **no tenant role and no tenancy** until a housing admin verifies them (spec §13, §44 C). Approval creates the active tenancy, grants the TG Housing `TENANT` role, and marks the room occupied, all in one transaction. A unit can have only one active tenancy. Re-issuing a unit's QR code invalidates the old poster.
+
+### D-050 Rent due dates ⚑
+
+Tenancies have a due day (1–28). When a payment is verified, the next due date moves to the first due day after the end of the paid period. Partial payments and arrears balances aren't modelled yet. **Confirm whether rent is always paid by full month.** Overdue tenancies are flagged in admin; reminders are Phase 2.
+
+### D-051 Event approval publishes in one step
+
+"Approve & publish" sets the event to published, records who approved it and when, emits `event.approved` to TechVerse, and highlights it for up to 3 days (never past its start). Rejection requires a reason, which the creator sees; editing a rejected event turns it back into a draft. Country "Other" is stored as `ZZ`.
+
+### D-052 TG Housing payment details come from configuration ⚑
+
+The rent payment page shows `HOUSING_PAYMENT_INSTRUCTIONS`. **Please provide TG Housing's real Mobile Money or bank details.**
