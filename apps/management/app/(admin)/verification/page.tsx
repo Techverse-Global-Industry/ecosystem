@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { FileImage, Inbox, ShieldCheck } from "lucide-react";
 import { Badge, EmptyState, StatusBadge } from "@techverse/ui";
 import { listRecentDecisions, listVerificationQueue } from "@techverse/domain-ledger";
-import { Brand } from "../../../components/brand.tsx";
-import { SignOutButton } from "../../../components/auth/sign-out-button.tsx";
 import { DecisionForm } from "../../../components/ledger/decision-form.tsx";
 import { db } from "../../../server/db.ts";
 import { requirePageRole } from "../../../server/guard.ts";
@@ -17,7 +16,7 @@ const SOURCE = {
   MANAGEMENT: "TG Management",
 } as const;
 
-/** Checkpoint 4: the real queue (full ledger UI in Checkpoint 6). */
+/** Payments waiting for a decision, oldest first, with their evidence. */
 export default async function VerificationPage() {
   const actor = await requirePageRole(["MANAGEMENT_ADMIN"], "/verification");
   const [queue, recent] = await Promise.all([
@@ -25,17 +24,8 @@ export default async function VerificationPage() {
     listRecentDecisions(db, actor),
   ]);
   return (
-    <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
-      <header className="flex items-center justify-between gap-4">
-        <Brand />
-        <div className="flex items-center gap-2">
-          <a href="/" className="text-sm text-text-muted hover:text-text">
-            Overview
-          </a>
-          <SignOutButton />
-        </div>
-      </header>
-      <div className="mt-10 flex items-end justify-between gap-4">
+    <div className="mx-auto max-w-5xl">
+      <div className="flex items-end justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold">Verification queue</h1>
           <p className="text-sm text-text-muted">
@@ -64,7 +54,12 @@ export default async function VerificationPage() {
             >
               <div className="min-w-0 space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs text-text-subtle">{t.reference}</span>
+                  <Link
+                    href={`/ledger/${t.id}`}
+                    className="font-mono text-xs text-text-subtle hover:text-accent hover:underline"
+                  >
+                    {t.reference}
+                  </Link>
                   <Badge>{SOURCE[t.sourceSystem]}</Badge>
                   <Badge tone="accent">{t.category.name}</Badge>
                 </div>
@@ -116,7 +111,12 @@ export default async function VerificationPage() {
         <ul className="mt-3 divide-y divide-border rounded-xl border border-border bg-surface">
           {recent.map((t) => (
             <li key={t.id} className="flex flex-wrap items-center gap-3 p-3 text-sm">
-              <span className="font-mono text-xs text-text-subtle">{t.reference}</span>
+              <Link
+                href={`/ledger/${t.id}`}
+                className="font-mono text-xs text-text-subtle hover:text-accent hover:underline"
+              >
+                {t.reference}
+              </Link>
               <span className="min-w-0 flex-1 truncate">
                 {t.customerRef?.displayName ?? t.submittedByLabel}
               </span>
@@ -134,6 +134,6 @@ export default async function VerificationPage() {
           )}
         </ul>
       </section>
-    </main>
+    </div>
   );
 }

@@ -1,5 +1,45 @@
 # Changelog
 
+## Checkpoint 6: TG Management (2026-12-09)
+
+### Added
+
+- **Ledger domain:**
+  - manual income and expense records (all spec §21 fields), drafts, cancellation with a reason
+  - corrections as new records (D-055)
+  - receipts for income recorded in TG Management (D-054)
+  - businesses and configurable categories (D-057)
+  - a dashboard and filtered reports computed from ledger rows
+  - CSV and PDF export (D-058)
+  - the audit-trail query
+- **Ops domain:** permanent comments on transactions and tasks; the planning board (Backlog → … → Completed / Cancelled, D-059).
+- **`housing.snapshot` contract:** TG Housing publishes occupancy and overdue rent every 15 minutes through the outbox, and TG Management stores it (D-053). The management app still never reads the housing schema.
+- **Receipts:** TG Housing and TechVerse receipts now store and print the TG Management transaction reference.
+- **`platform/documents`:** paginated table-report PDFs.
+- **TG Management app** (replacing the Checkpoint 3 placeholder), built on the `/design` shell:
+  - **Shell:** sidebar, ⌘K command palette, dark/light mode.
+  - **Overview:** income, expenses, net and pending; 6-month chart; breakdowns by business, property and category; occupancy; overdue rent; recent activity; overdue tasks.
+  - **Ledger:** filtered and paginated, with a record page (details, evidence, decision, cancel, correction, receipts, comments, history) and a form for new records with evidence upload.
+  - **Other screens:** verification queue, receipts, reports with export, planning board with a task panel, audit-trail viewer, businesses and categories.
+
+### Verified
+
+- **Tests:** 112 pass. New: 11 TG Management end-to-end tests on real Postgres, plus 2 planning unit tests.
+- **Browser, end to end:**
+  - **Records:** an admin records income, comments, and verifies it. Receipt `TGM-RCT-2026-000001` is issued and its PDF opens.
+  - **Dashboard:** shows the figures and TG Housing occupancy (delivered by the worker).
+  - **Exports:** CSV and PDF download.
+  - **Planning:** a task is created, shown as overdue, and moved.
+  - **Light mode** works.
+- **Other checks:**
+  - every screen fits at 375 px
+  - signed-out requests to pages, exports and receipts redirect to sign-in
+  - lint, boundaries and typecheck (21 packages) pass, and all three apps build
+
+### Fixed along the way
+
+- Planning board text that is hidden from sight but kept for screen readers widened the page on phones. Scroll containers are now the positioning context.
+
 ## Checkpoint 5: TG Housing (2026-12-09)
 
 ### Added

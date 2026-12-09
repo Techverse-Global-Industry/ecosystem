@@ -176,6 +176,41 @@ export async function verifyTransaction(db: Db, actor: Actor, transactionId: str
       before: { status: before.status },
       after: { status: after.status, verifiedAt: now },
     });
+    // A verified adjustment supersedes the record it corrects; the original is never edited (spec §14, §21).
+    if (after.adjustsId) {
+      const original = await tx.transaction.update({
+        where: { id: after.adjustsId, status: "VERIFIED" },
+        data: { status: "ADJUSTED" },
+      });
+      await writeAudit(tx, {
+        app: "MANAGEMENT",
+        actor,
+        action: "transaction.superseded",
+        targetType: "Transaction",
+        targetId: original.id,
+        before: { status: "VERIFIED" },
+        after: { status: "ADJUSTED", by: after.reference },
+      });
+    }
+    // Income entered directly in TG Management gets its own receipt (D-009); source apps issue theirs.
+    if (before.sourceSystem === "MANAGEMENT" && after.direction === "INCOME" && !after.adjustsId) {
+      const receipt = await tx.receiptReference.create({
+        data: {
+          transactionId: after.id,
+          receiptNumber: await nextReference(tx, "TGM-RCT", now),
+          issuedBy: "MANAGEMENT",
+          issuedAt: now,
+        },
+      });
+      await writeAudit(tx, {
+        app: "MANAGEMENT",
+        actor,
+        action: "receipt.issued",
+        targetType: "Transaction",
+        targetId: after.id,
+        after: { receiptNumber: receipt.receiptNumber },
+      });
+    }
     if (before.sourceSystem !== "MANAGEMENT" && before.sourceRecordId) {
       await enqueue(tx, {
         type: "payment.verified",

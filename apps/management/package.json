@@ -24,7 +24,9 @@
     "zod": "^4.1.0",
     "server-only": "^0.0.1",
     "@techverse/domain-ledger": "workspace:*",
-    "@techverse/platform-storage": "workspace:*"
+    "@techverse/platform-storage": "workspace:*",
+    "@techverse/domain-ops": "workspace:*",
+    "@techverse/platform-documents": "workspace:*"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.0",

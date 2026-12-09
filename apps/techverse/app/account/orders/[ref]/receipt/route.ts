@@ -11,12 +11,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ ref: st
   const data = await getReceipt(db, actor, ref);
   if (!data) return new Response("Not found", { status: 404 });
   const { order, receipt, payment } = data;
-  const txn = payment
-    ? await db.outboxEvent.findUnique({
-        where: { idempotencyKey: `payment.verified:${payment.id}` },
-        select: { payload: true },
-      })
-    : null;
   const method =
     payment?.method === "MOBILE_MONEY"
       ? "Mobile Money"
@@ -24,8 +18,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ ref: st
         ? "Bank transfer"
         : (payment?.method ?? "—");
   const when = (d: Date) => d.toLocaleString("en-GB", { timeZone: "Africa/Porto-Novo" });
-  const transactionReference = (txn?.payload as { transactionReference?: string } | undefined)
-    ?.transactionReference;
+  const transactionReference = receipt.transactionReference;
   const pdf = await renderReceiptPdf({
     issuer: "TechVerse Global",
     subtitle: "Projects & learning resources",

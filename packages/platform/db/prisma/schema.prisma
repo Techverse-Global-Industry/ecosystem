@@ -590,6 +590,7 @@ model DownloadLog {
 model TvReceipt {
   id            String   @id @default(uuid()) @db.Uuid
   receiptNumber String   @unique
+  transactionReference String? /// TG Management transaction that verified it
   orderId       String   @unique @db.Uuid
   storageKey    String?  /// generated PDF
   issuedAt      DateTime @default(now())
@@ -1181,6 +1182,7 @@ model PaymentEvidence {
 model HousingReceipt {
   id            String   @id @default(uuid()) @db.Uuid
   receiptNumber String   @unique /// e.g. TGH-RCT-2026-000310
+  transactionReference String? /// TG Management transaction that verified it
   paymentId     String   @unique @db.Uuid
   storageKey    String?  /// generated PDF
   issuedAt      DateTime @default(now())
@@ -1545,6 +1547,19 @@ model TaskAttachment {
 
   task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
 
+  @@schema("management")
+}
+
+/// Latest TG Housing figures (occupancy, overdue rent), received through the
+/// `housing.snapshot` contract — TG Management never reads the housing schema.
+model HousingSnapshot {
+  id            String   @id @default(uuid()) @db.Uuid
+  sourceEventId String   @unique @db.Uuid
+  capturedAt    DateTime
+  payload       Json
+  createdAt     DateTime @default(now())
+
+  @@index([capturedAt])
   @@schema("management")
 }
 

@@ -326,6 +326,7 @@ export async function applyPaymentVerified(tx: Tx, p: PaymentVerifiedV1) {
   const receipt = await tx.tvReceipt.create({
     data: {
       receiptNumber: await nextReference(tx, "TV-RCT", now),
+      transactionReference: p.transactionReference,
       orderId: order.id,
       issuedAt: now,
     },

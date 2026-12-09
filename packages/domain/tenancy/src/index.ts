@@ -34,3 +34,4 @@ export {
   type SubmitManualRentPaymentInput,
   type EvidenceUpload,
 } from "./model.ts";
+export { buildHousingSnapshot, publishHousingSnapshot } from "./snapshot.ts";

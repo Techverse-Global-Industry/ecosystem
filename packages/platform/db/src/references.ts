@@ -8,6 +8,7 @@ export const REFERENCE_SEQUENCES = {
   "TGH-RCT": "housing.receipt_ref_seq",
   "TGH-REQ": "housing.request_ref_seq",
   "TGM-TXN": "management.transaction_ref_seq",
+  "TGM-RCT": "management.receipt_ref_seq",
 } as const;
 export type ReferencePrefix = keyof typeof REFERENCE_SEQUENCES;
 

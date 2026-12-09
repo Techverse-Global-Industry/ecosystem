@@ -101,7 +101,7 @@ Guarantees, each covered by `apps/worker/tests/outbox.e2e.test.ts` against a rea
 - **Retries.** A failing consumer rolls back its own partial work. The event goes back to `PENDING` with exponential backoff and is marked `FAILED` after the maximum number of attempts.
 - **Concurrency.** Two workers can run at once, because claimed rows are locked with `SKIP LOCKED` and leased.
 
-Current contracts (v1): `payment.submitted`, `payment.verified`, `payment.rejected`, `project.purchased`, `event.approved`, `receipt.issued`. A breaking change adds a new version next to the old one. Existing versions are never edited.
+Current contracts (v1): `payment.submitted`, `payment.verified`, `payment.rejected`, `project.purchased`, `event.approved`, `receipt.issued`, `housing.snapshot`. A breaking change adds a new version next to the old one. Existing versions are never edited.
 
 ## Database
 

@@ -30,8 +30,8 @@ const config: NextConfig = {
   ],
   serverExternalPackages: ["@prisma/client", "@prisma/adapter-pg", "pg", "@node-rs/argon2"],
   images: { formats: ["image/avif", "image/webp"] },
-  // Forms only; evidence is uploaded in the source apps.
-  experimental: { serverActions: { bodySizeLimit: "2mb" } },
+  // Manual records may carry evidence files (up to 10 MB each, checked server-side).
+  experimental: { serverActions: { bodySizeLimit: "12mb" } },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

@@ -46,7 +46,7 @@ This keeps approval inside TG Housing, where the event creators live (spec §9, 
 
 ### D-009 Receipts are issued by the source app ⚑
 
-This follows the master prompt §1c. When TG Management verifies a payment, `payment.verified` flows back and TG Housing (rent) or TechVerse (project sale) issues the receipt. That's why `housing.Receipt` and `techverse.Receipt` exist. TG Management keeps a `ReceiptReference` linked to the transaction, sent back through `receipt.issued`, which matches spec §30's "ReceiptReference". **Open:** who issues receipts for income an admin enters directly in TG Management (spec §22)? Decide in Checkpoint 6.
+This follows the master prompt §1c. When TG Management verifies a payment, `payment.verified` flows back and TG Housing (rent) or TechVerse (project sale) issues the receipt. That's why `housing.Receipt` and `techverse.Receipt` exist. TG Management keeps a `ReceiptReference` linked to the transaction, sent back through `receipt.issued`, which matches spec §30's "ReceiptReference". **Resolved in Checkpoint 6 (D-054):** income entered directly in TG Management gets a TGM receipt.
 
 ### D-010 Payments are verified in TG Management ⚑
 
@@ -271,3 +271,36 @@ Tenancies have a due day (1–28). When a payment is verified, the next due date
 ### D-052 TG Housing payment details come from configuration ⚑
 
 The rent payment page shows `HOUSING_PAYMENT_INSTRUCTIONS`. **Please provide TG Housing's real Mobile Money or bank details.**
+
+### D-053 TG Housing figures reach TG Management as a snapshot contract
+
+The dashboard needs occupancy and overdue rent (spec §26), which live in TG Housing. TG Management's database role can't read the housing schema (§1a), so TG Housing publishes a `housing.snapshot` v1 event (units, per-property occupancy, overdue tenancies, active tenancies). The worker publishes one every 15 minutes (`HOUSING_SNAPSHOT_MS`), at most one per minute. TG Management keeps 30 days of snapshots and shows the latest one with its timestamp.
+
+### D-054 TG Management issues receipts for income recorded there
+
+This resolves D-009. Verifying income that was entered directly in TG Management issues a `TGM-RCT-YYYY-NNNNNN` receipt under the business's name, linked to the transaction. Payments from TG Housing and TechVerse still get their receipts from the source app. Those receipts now print the TG Management transaction reference, which is stored with each receipt (spec §23). Expenses and corrections get no receipt.
+
+### D-055 Corrections are new records
+
+A verified record is never edited (spec §14, §21). "Request correction" creates a new **pending** record with the corrected amount and a reason, linked through `adjustsId`. When it's verified, the original becomes `ADJUSTED`; its amount never changes. Reports and the dashboard count only `VERIFIED` rows, so only the correction counts. Only one open correction per record is allowed. Drafts and pending records entered in TG Management can be **cancelled** with a reason. Payments from other apps are **rejected** instead, so the payer is told.
+
+### D-056 An admin may verify a record they entered ⚑
+
+The spec makes the six admins equal and doesn't require a second person. At the moment the admin who records a transaction can also verify it, and both actions are recorded under their name. **Do you want a two-person rule (the submitter can't verify their own record)?** It's a one-line policy change.
+
+### D-057 Comments are permanent; setup is deactivate-only
+
+- **Comments:** comments on transactions and tasks can't be edited or deleted (the policy returns false and there's no UI). Each one is audited.
+- **Setup:** businesses and categories are deactivated, never deleted. A category's income/expense type is fixed once created, so existing records keep their meaning. Every change is audited with before/after.
+
+### D-058 Reports and exports
+
+- **What counts:** reports and the dashboard count only verified rows. Pending is shown separately. Money is summed in exact minor units.
+- **Date filters:** use Benin time (UTC+1).
+- **CSV:** quoted, UTF-8 with BOM (so Excel opens it), and cells that start with `= + - @` are prefixed to prevent spreadsheet formula injection.
+- **PDF:** landscape A4.
+- **Limits and auditing:** exports are capped at 5 000 rows and audited (`report.exported`, with the filters used).
+
+### D-059 Planning moves
+
+Any open task can move to any status (spec §27 lists statuses, not a strict order). Completed or cancelled tasks can only be reopened to Backlog. Tasks can be assigned only to TG Management admins. Every move and assignment is audited.

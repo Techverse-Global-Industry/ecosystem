@@ -93,6 +93,7 @@ export async function applyRentPaymentVerified(tx: Tx, p: PaymentVerifiedV1) {
   const receipt = await tx.housingReceipt.create({
     data: {
       receiptNumber: await nextReference(tx, "TGH-RCT", at),
+      transactionReference: p.transactionReference,
       paymentId: pay.id,
       issuedAt: at,
     },

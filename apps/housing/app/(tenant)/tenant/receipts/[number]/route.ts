@@ -19,6 +19,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ number:
     rows: [
       ["Issued", when(r.issuedAt)],
       ["Payment", p.reference],
+      ...(r.transactionReference
+        ? ([["Transaction", r.transactionReference]] as [string, string][])
+        : []),
       ["Tenant", t.tenant.fullName],
       ["Property / unit", `${t.unit.property.title} — ${t.unit.name}`],
       ["Period", `${shortDate(p.periodStart)} – ${shortDate(p.periodEnd)}`],
