@@ -1,12 +1,16 @@
 import type { Consumer } from "@techverse/platform-outbox";
-import { incomingPaymentsConsumer } from "@techverse/domain-ledger";
+import { incomingPaymentsConsumer, receiptLinksConsumer } from "@techverse/domain-ledger";
+import { catalogPaymentResultsConsumer } from "@techverse/domain-catalog";
+import { eventProjectionConsumer } from "@techverse/domain-events";
 
 /**
  * Every outbox consumer, wired here (the worker is the only place that knows
  * all of them). Consumers come from domain packages' public entry points.
  */
 export const consumers: readonly Consumer[] = [
-  incomingPaymentsConsumer,
-  // Checkpoint 4–6: tenancy.payment-verified, catalog.payment-verified,
-  // techverse event projection (event.approved), ledger receipt links (receipt.issued).
+  incomingPaymentsConsumer, // payment.submitted → TG Management pending transaction
+  catalogPaymentResultsConsumer, // payment.verified/rejected (TechVerse) → entitlement + receipt
+  receiptLinksConsumer, // receipt.issued → TG Management receipt reference
+  eventProjectionConsumer, // event.approved (TG Housing) → TechVerse event
+  // Checkpoint 5: tenancy payment results (TG Housing receipts).
 ];

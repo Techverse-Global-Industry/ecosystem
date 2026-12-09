@@ -1,5 +1,69 @@
 # Changelog
 
+## Checkpoint 4: TechVerse Global + Projects marketplace (2026-12-09)
+
+### Added
+
+- **Public site:** home (universe hero with live products, featured resources, products, events, community call to action, announcements, a temporary event toast), projects, products and product pages, events and event pages, training, services, community, about and contact. The header and footer are shared, and there's a full-screen mobile menu.
+- **Marketplace search:** title/topic/code search plus department, level, category, price range, availability and sort filters, all in the URL. It's a plain GET form, so it works without JavaScript, with pages of 12.
+- **Purchase flow (spec §44 A):**
+  - order (price snapshotted)
+  - manual Mobile Money or transfer payment with evidence (type-checked from the file's bytes, stored privately)
+  - `payment.submitted` → TG Management pending transaction
+  - admin verifies or rejects
+  - `payment.verified` or `payment.rejected` → TechVerse:
+    - payment and order updated
+    - entitlement granted
+    - receipt issued
+    - customer notified in-app
+    - `project.purchased` and `receipt.issued` emitted
+    - receipt linked in TG Management
+- **Account:** orders with status, rejection reasons, downloads and receipts; an order page with steps and the payment form; receipt PDF; secure `/files/:id` route (entitlement-checked, logged, 404 for everyone else).
+- **Content admin:** project list, create and edit forms, private file upload.
+- **TG Management:** `/verification` queue (evidence viewer, verify, reject with reason, recent decisions) and a link from the overview.
+- **Platform packages:**
+  - `platform/storage`: interface, local driver, upload validation, safe keys.
+  - `platform/notifications`: every notification logged; in-app delivered immediately.
+- **Domain and worker:**
+  - **Catalog:** search, orders, payments, downloads, receipts and admin use cases.
+  - **Ledger:** verify, reject, verification queue, receipt links.
+  - **Events:** projection of approved TG Housing events into TechVerse.
+  - **Worker:** all of the above consumers registered.
+- **Seed:** idempotent extras (a sample PDF per resource, stored privately; the projection of the published demo event).
+- **UI:** `ButtonLink` and `buttonClasses` in `packages/ui`.
+
+### Verified
+
+- **Tests:** 87 pass. New:
+  - **Marketplace end to end (13, real Postgres):**
+    - search filters, and garbage parameters ignored
+    - drafts hidden from the public
+    - the full flow, with the receipt linked in Management, the download authorized and logged, and repurchase refused
+    - double verification refused; a redelivered event creates no duplicates
+    - rejection, then resubmission, then verification
+    - wrong amount, missing evidence, someone else's order, a second pending payment, an admin without 2FA and a housing admin: all refused
+  - **Storage:** type sniffing, size limits, safe names, keys that can't escape the root.
+- **Browser, end to end:**
+  - a student searches with filters, opens a resource and buys it
+  - submits Mobile Money details with evidence, including a 3 MB file
+  - the worker delivers it to the TG Management queue; the evidence opens for the admin; the admin verifies
+  - the receipt `TV-RCT-2026-000001` comes back linked to `TGM-TXN-2026-000001`
+  - the student sees the notification, downloads the file and gets a correct PDF receipt
+  - all public pages return 200, unknown resources 404, and `/admin` redirects a student away
+- **Other checks:** lint, boundaries, typecheck (20 packages) and format pass, and all three apps build.
+
+### Fixed along the way
+
+- Mobile overflow on the project page.
+- Receipt PDFs crashed on French number spacing; text is now normalised for the PDF fonts.
+- Several scripted edits had silently not applied because Prettier had reformatted the files (Next configs, the catalog view policy, the management overview button). The tests caught the policy one. All of them are now applied and checked.
+
+### Not done / known gaps
+
+- R2, an email provider and the real payment details are pending (D-036, D-037).
+- No Lighthouse run yet (Checkpoint 7).
+- The full TG Management ledger UI is Checkpoint 6.
+
 ## Checkpoint 3: Auth & permissions (2026-12-09)
 
 ### Added

@@ -11,7 +11,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests"
   },
-  "dependencies": {},
+  "dependencies": {
+    "@techverse/platform-db": "workspace:*"
+  },
   "devDependencies": {
     "@techverse/config": "workspace:*",
     "@types/node": "^22.0.0",

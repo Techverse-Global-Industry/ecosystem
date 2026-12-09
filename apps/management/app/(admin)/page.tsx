@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Badge } from "@techverse/ui";
+import { Badge, ButtonLink } from "@techverse/ui";
+import { db } from "../../server/db.ts";
 import { Brand } from "../../components/brand.tsx";
 import { SignOutButton } from "../../components/auth/sign-out-button.tsx";
 import { requirePageRole } from "../../server/guard.ts";
@@ -9,6 +10,7 @@ export const metadata: Metadata = { title: "Overview" };
 /** Checkpoint 3: guarded entry. The full dashboard (see /design) is wired to data in Checkpoint 6. */
 export default async function Page() {
   const actor = await requirePageRole(["MANAGEMENT_ADMIN"], "/");
+  const pending = await db.transaction.count({ where: { status: "PENDING_VERIFICATION" } });
   return (
     <main className="mx-auto max-w-3xl px-5 py-10">
       <header className="flex items-center justify-between gap-4">
@@ -24,6 +26,9 @@ export default async function Page() {
         <p className="mt-2 text-text-muted">
           You’re one of six equal admins. Every action you take is recorded under your name.
         </p>
+        <ButtonLink href="/verification" className="mt-6">
+          Verification queue · {pending} pending
+        </ButtonLink>
       </section>
     </main>
   );

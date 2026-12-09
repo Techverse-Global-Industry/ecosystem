@@ -1,4 +1,9 @@
-import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
+import {
+  forwardRef,
+  type AnchorHTMLAttributes,
+  type ButtonHTMLAttributes,
+  type ReactNode,
+} from "react";
 import { cn } from "../cn.ts";
 import { Spinner } from "./feedback.tsx";
 
@@ -19,6 +24,40 @@ const sizes: Record<ButtonSize, string> = {
   md: "h-11 px-5 text-sm gap-2 rounded-lg",
   lg: "h-13 px-7 text-base gap-2.5 rounded-xl",
 };
+
+const base =
+  "inline-flex select-none items-center justify-center font-medium whitespace-nowrap transition-[background-color,border-color,opacity,transform] duration-[var(--duration-fast)] ease-[var(--ease-standard)] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50";
+
+/** Classes for anything that should look like a button (e.g. links). */
+export const buttonClasses = (
+  variant: ButtonVariant = "primary",
+  size: ButtonSize = "md",
+  className?: string,
+) => cn(base, variants[variant], sizes[size], className);
+
+/** A link styled as a button — use this instead of nesting a <button> in an <a>. */
+export function ButtonLink({
+  variant = "primary",
+  size = "md",
+  icon,
+  iconRight,
+  className,
+  children,
+  ...rest
+}: AnchorHTMLAttributes<HTMLAnchorElement> & {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  icon?: ReactNode;
+  iconRight?: ReactNode;
+}) {
+  return (
+    <a className={buttonClasses(variant, size, className)} {...rest}>
+      {icon}
+      {children}
+      {iconRight}
+    </a>
+  );
+}
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;

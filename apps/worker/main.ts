@@ -5,7 +5,7 @@
 import { createDb } from "@techverse/platform-db";
 import { deliverOutbox } from "./jobs/deliver-outbox.ts";
 
-const url = process.env.WORKER_DATABASE_URL ?? process.env.DATABASE_URL;
+const url = process.env.WORKER_DATABASE_URL || process.env.DATABASE_URL;
 if (!url) throw new Error("WORKER_DATABASE_URL (or DATABASE_URL) is required");
 const db = createDb(url);
 const intervalMs = Number(process.env.OUTBOX_POLL_MS ?? 2000);

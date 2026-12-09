@@ -4,9 +4,10 @@ import { allowedRoles, IDS } from "@techverse/testing";
 import { policies as p } from "../src/index.ts";
 
 describe("catalog policies (every role)", () => {
-  it("everyone sees available resources; only content admins see drafts and archived ones", () => {
+  it("everyone sees available and unavailable resources; only content admins see drafts and archived ones", () => {
     expect(allowedRoles((a) => p.canViewProject(a, { status: "AVAILABLE" }))).toHaveLength(14);
-    for (const status of ["DRAFT", "UNAVAILABLE", "ARCHIVED"] as const) {
+    expect(allowedRoles((a) => p.canViewProject(a, { status: "UNAVAILABLE" }))).toHaveLength(14);
+    for (const status of ["DRAFT", "ARCHIVED"] as const) {
       expect(allowedRoles((a) => p.canViewProject(a, { status }))).toEqual(["contentAdmin"]);
     }
   });

@@ -16,9 +16,21 @@ const config: NextConfig = {
     "@techverse/platform-auth",
     "@techverse/platform-contracts",
     "@techverse/platform-db",
+    "@techverse/platform-storage",
+    "@techverse/platform-notifications",
+    "@techverse/platform-outbox",
+    "@techverse/platform-audit",
+    "@techverse/domain-catalog",
+    "@techverse/domain-events",
+    "@techverse/domain-ledger",
+    "@techverse/domain-property",
+    "@techverse/domain-tenancy",
+    "@techverse/domain-ops",
   ],
   serverExternalPackages: ["@prisma/client", "@prisma/adapter-pg", "pg", "@node-rs/argon2"],
   images: { formats: ["image/avif", "image/webp"] },
+  // Payment evidence and onboarding uploads (≤10 MB).
+  experimental: { serverActions: { bodySizeLimit: "12mb" } },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

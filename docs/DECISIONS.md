@@ -178,3 +178,59 @@ The spec says all six admins have equal power and doesn't say whether an admin m
 ### D-034 Housing sign-up stays open
 
 TG Housing allows self-registration because QR onboarding (Checkpoint 5) starts with creating an account. A new account has **no** role until a housing admin verifies it and links a tenancy (spec §13). TG Management sign-up is disabled.
+
+## TechVerse Global + marketplace (Checkpoint 4, 2026-12-09)
+
+### D-035 A minimal verification queue in TG Management now
+
+The marketplace flow needs a reviewer (D-010), so TG Management gets a real but minimal `/verification` page:
+
+- pending payments with their evidence
+- verify, or reject with a required reason
+- recent decisions with their linked receipts
+
+The full ledger UI is still Checkpoint 6.
+
+### D-036 Storage: local private driver now, R2 later ⚑
+
+`platform/storage` defines an `ObjectStorage` interface and a local-disk driver (`.storage/`, outside every public folder).
+
+- **Key and type checks:** keys are generated, never user input, and validated so they can't escape the root. Uploads are type-checked from their bytes; the file name and the browser's claimed type are ignored.
+- **Upload limits:** files go through server actions (TechVerse 210 MB for admin resources, Housing 12 MB, Management 2 MB). With R2 we switch to presigned direct uploads and signed download URLs.
+- **R2 is a paid service and needs your approval.**
+
+### D-037 Payment instructions come from configuration ⚑
+
+The spec names no Mobile Money or bank account for TechVerse. The payment page shows `TECHVERSE_PAYMENT_INSTRUCTIONS` and, until that's set, a visible warning. **Please provide the real payment details.** I won't invent numbers.
+
+### D-038 Unavailable resources are visible but not purchasable
+
+Spec §5 lists availability/status as a filter, which implies unavailable items can be found. The public can view `AVAILABLE` and `UNAVAILABLE` resources, but only `AVAILABLE` ones can be bought. Drafts and archived resources are content-admin only.
+
+### D-039 TechVerse content reads live in `domain/catalog`
+
+Products, services, courses, community links and announcements are simple published-content reads with no other natural home, so they sit in `catalog/src/content.ts`. Nothing is invented: empty tables show honest empty states.
+
+### D-040 About and Contact copy ⚑
+
+- **About** is paraphrased from the spec (§1, §4, §43) and needs your review.
+- **Contact** lists the published community links. There's no contact form, because the spec has no entity for contact messages. Do you want one?
+- The WhatsApp invite in the seed is an unpublished placeholder. **Please provide the real link.**
+
+### D-041 Receipts are rendered on demand
+
+- **No stored files yet:** receipt PDFs are generated per request from the receipt record (pdf-lib, A4, the fields from spec §23), and `receipt.issued` carries `storageKey: null`.
+- **When storage is approved:** the worker's `receipt-pdf` job will store immutable copies.
+- **Transaction reference:** the receipt currently reads it from the `payment.verified` event. It should be stored on the receipt in Checkpoint 6.
+
+### D-042 Rejected payments return the order to "awaiting payment"
+
+After a rejection, the order goes back to `PENDING_PAYMENT` with the reason shown, so the customer can submit corrected details. The rejected payment row is kept.
+
+### D-043 Search is case-insensitive substring matching
+
+Search uses `ILIKE`-style matching on title, description, tags and code, with every filter in the URL and pages of 12. It works without JavaScript and is fine for thousands of resources. Postgres full-text search can come later if needed.
+
+### D-044 Projected events are highlighted until they start, or at most 3 days ⚑
+
+Approved TG Housing events appear on TechVerse with a temporary home-page highlight: a small toast, shown once per browser session. Tell me if you want a different window.

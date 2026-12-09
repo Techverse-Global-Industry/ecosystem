@@ -16,9 +16,21 @@ const config: NextConfig = {
     "@techverse/platform-auth",
     "@techverse/platform-contracts",
     "@techverse/platform-db",
+    "@techverse/platform-storage",
+    "@techverse/platform-notifications",
+    "@techverse/platform-outbox",
+    "@techverse/platform-audit",
+    "@techverse/domain-catalog",
+    "@techverse/domain-events",
+    "@techverse/domain-ledger",
+    "@techverse/domain-property",
+    "@techverse/domain-tenancy",
+    "@techverse/domain-ops",
   ],
   serverExternalPackages: ["@prisma/client", "@prisma/adapter-pg", "pg", "@node-rs/argon2"],
   images: { formats: ["image/avif", "image/webp"] },
+  // Evidence uploads (≤10 MB) and admin resource uploads (≤200 MB) with the local driver; R2 presigned uploads later (D-036).
+  experimental: { serverActions: { bodySizeLimit: "210mb" } },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

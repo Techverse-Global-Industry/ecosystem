@@ -16,7 +16,9 @@
     "@techverse/platform-db": "workspace:*",
     "@techverse/platform-outbox": "workspace:*",
     "@techverse/platform-audit": "workspace:*",
-    "@techverse/platform-auth": "workspace:*"
+    "@techverse/platform-auth": "workspace:*",
+    "@techverse/platform-notifications": "workspace:*",
+    "zod": "^4.1.0"
   },
   "devDependencies": {
     "@techverse/config": "workspace:*",

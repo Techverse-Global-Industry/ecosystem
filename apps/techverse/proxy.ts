@@ -5,7 +5,7 @@ import { getSessionCookie } from "better-auth/cookies";
  * Optimistic gate: no session cookie on a protected path → sign-in. It only
  * checks that a cookie exists; pages and domain policies do the real checks.
  */
-const PROTECTED: string[] = ["/account"];
+const PROTECTED: string[] = ["/account", "/admin", "/files"];
 const OPEN = [
   "/sign-in",
   "/sign-up",

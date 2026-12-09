@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Job runner: outbox delivery, reminders, receipts, webhooks.",
   "scripts": {
-    "dev": "tsx watch main.ts",
+    "dev": "tsx watch --env-file-if-exists=../../.env main.ts",
     "start": "tsx main.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
@@ -15,7 +15,11 @@
     "@techverse/domain-tenancy": "workspace:*",
     "@techverse/platform-contracts": "workspace:*",
     "@techverse/platform-db": "workspace:*",
-    "@techverse/platform-outbox": "workspace:*"
+    "@techverse/platform-outbox": "workspace:*",
+    "@techverse/domain-catalog": "workspace:*",
+    "@techverse/domain-events": "workspace:*",
+    "@techverse/platform-auth": "workspace:*",
+    "@techverse/platform-storage": "workspace:*"
   },
   "devDependencies": {
     "@techverse/config": "workspace:*",

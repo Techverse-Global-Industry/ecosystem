@@ -18,6 +18,8 @@ export {
 export {
   Button,
   IconButton,
+  ButtonLink,
+  buttonClasses,
   type ButtonProps,
   type ButtonVariant,
   type ButtonSize,

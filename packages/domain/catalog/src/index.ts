@@ -1,5 +1,46 @@
 /**
- * @techverse/domain-catalog — Projects/resources marketplace: catalogue, orders, entitlements, secure downloads.
- * This file is the ONLY public entry point of the package.
+ * @techverse/domain-catalog — Projects/Resources marketplace: catalogue,
+ * orders, manual payments, entitlements, secure downloads, plus TechVerse's
+ * published content. This file is the ONLY public entry point of the package.
  */
 export * as policies from "./policies.ts";
+export {
+  searchCatalog,
+  getProjectForViewer,
+  startOrder,
+  getOrderForCustomer,
+  submitOrderPayment,
+  listMyOrders,
+  authorizeDownload,
+  authorizeEvidence,
+  getReceipt,
+  applyPaymentVerified,
+  applyPaymentRejected,
+  catalogPaymentResultsConsumer,
+  listProjectsForAdmin,
+  saveProject,
+  addProjectFile,
+  getProjectForAdmin,
+  catalogFacets,
+} from "./service.ts";
+export {
+  listProducts,
+  getProduct,
+  listServices,
+  listCourses,
+  listCommunityLinks,
+  activeAnnouncements,
+  featuredProjects,
+  catalogStats,
+} from "./content.ts";
+export {
+  CatalogError,
+  LEVELS,
+  LEVEL_LABEL,
+  PAGE_SIZE,
+  SearchParams,
+  SubmitPaymentInput,
+  ProjectInput,
+  type SearchParams as SearchParamsT,
+} from "./model.ts";
+export type { ProjectListItem } from "./repository.ts";

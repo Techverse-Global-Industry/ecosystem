@@ -9,6 +9,7 @@
  */
 import { hash } from "@node-rs/argon2";
 import { createDb, type AppKey, type AppRole } from "../src/index.ts";
+import { seedExtras } from "./seed-extras.ts";
 
 if (process.env.NODE_ENV === "production") {
   console.error("Refusing to seed demo data in production.");
@@ -25,7 +26,7 @@ const db = createDb(url);
 
 async function main() {
   if (await db.businessEntity.findUnique({ where: { code: "TVG" } })) {
-    console.log("Database already seeded — nothing to do.");
+    console.log("Base data already seeded.", await seedExtras(db));
     return;
   }
   // Same argon2id parameters as @techverse/platform-auth (seed can't import it: auth depends on db).

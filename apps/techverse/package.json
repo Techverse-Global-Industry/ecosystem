@@ -22,7 +22,11 @@
     "better-auth": "1.7.30",
     "qrcode": "^1.5.4",
     "zod": "^4.1.0",
-    "server-only": "^0.0.1"
+    "server-only": "^0.0.1",
+    "@techverse/domain-catalog": "workspace:*",
+    "@techverse/domain-events": "workspace:*",
+    "@techverse/platform-storage": "workspace:*",
+    "pdf-lib": "^1.17.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.0",

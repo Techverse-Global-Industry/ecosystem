@@ -10,9 +10,9 @@ export type EntitlementGrant = { customerId: string; revokedAt: Date | null } | 
 
 const isContentAdmin = (a: Actor) => actsAs(a, "TECHVERSE", "CONTENT_ADMIN");
 
-/** Public sees available resources; drafts and archived ones only by content admins. */
+/** Public sees available and (marked, not purchasable) unavailable resources; drafts and archived ones only content admins. */
 export const canViewProject = (a: Actor, p: ProjectVisibility) =>
-  p.status === "AVAILABLE" || isContentAdmin(a);
+  p.status === "AVAILABLE" || p.status === "UNAVAILABLE" || isContentAdmin(a);
 
 /** Create/edit projects, files, departments, categories. */
 export const canManageCatalog = (a: Actor) => isContentAdmin(a);

@@ -16,9 +16,21 @@ const config: NextConfig = {
     "@techverse/platform-auth",
     "@techverse/platform-contracts",
     "@techverse/platform-db",
+    "@techverse/platform-storage",
+    "@techverse/platform-notifications",
+    "@techverse/platform-outbox",
+    "@techverse/platform-audit",
+    "@techverse/domain-catalog",
+    "@techverse/domain-events",
+    "@techverse/domain-ledger",
+    "@techverse/domain-property",
+    "@techverse/domain-tenancy",
+    "@techverse/domain-ops",
   ],
   serverExternalPackages: ["@prisma/client", "@prisma/adapter-pg", "pg", "@node-rs/argon2"],
   images: { formats: ["image/avif", "image/webp"] },
+  // Forms only; evidence is uploaded in the source apps.
+  experimental: { serverActions: { bodySizeLimit: "2mb" } },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
