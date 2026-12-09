@@ -2,13 +2,35 @@
  * @techverse/domain-tenancy — tenants, QR onboarding, tenancies, rent payments,
  * receipts and documents. This file is the ONLY public entry point of the package.
  */
+export * as policies from "./policies.ts";
 export { submitManualRentPayment } from "./service.ts";
+export {
+  issueUnitQr,
+  resolveQr,
+  getQrForPrint,
+  submitOnboarding,
+  myOnboardings,
+  listOnboardingQueue,
+  approveOnboarding,
+  rejectOnboarding,
+} from "./onboarding.ts";
+export {
+  getTenantDashboard,
+  getRentReceipt,
+  authorizeEvidenceForTenantOrAdmin,
+  listTenanciesForAdmin,
+  applyRentPaymentVerified,
+  applyRentPaymentRejected,
+  rentPaymentResultsConsumer,
+} from "./portal.ts";
 export {
   DomainError,
   RENT_PAYMENT_TRANSITIONS,
   TENANCY_TRANSITIONS,
   canTransition,
+  nextDueDateAfter,
+  OnboardingInput,
+  ApproveOnboardingInput,
   type SubmitManualRentPaymentInput,
   type EvidenceUpload,
 } from "./model.ts";
-export * as policies from "./policies.ts";

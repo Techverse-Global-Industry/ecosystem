@@ -17,6 +17,7 @@ const config: NextConfig = {
     "@techverse/platform-contracts",
     "@techverse/platform-db",
     "@techverse/platform-storage",
+    "@techverse/platform-documents",
     "@techverse/platform-notifications",
     "@techverse/platform-outbox",
     "@techverse/platform-audit",

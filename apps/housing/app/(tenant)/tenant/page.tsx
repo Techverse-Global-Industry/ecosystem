@@ -1,44 +1,171 @@
 import type { Metadata } from "next";
-import { Badge } from "@techverse/ui";
-import { Brand } from "../../../components/brand.tsx";
-import { SignOutButton } from "../../../components/auth/sign-out-button.tsx";
+import { Bell, CalendarClock, FileText, Receipt, Upload } from "lucide-react";
+import { ButtonLink, EmptyState, StatusBadge } from "@techverse/ui";
+import { getTenantDashboard } from "@techverse/domain-tenancy";
+import { db } from "../../../server/db.ts";
+import { fcfa, shortDate } from "../../../server/format.ts";
 import { requirePageRole } from "../../../server/guard.ts";
+import { SiteHeader } from "../../../components/site/header.tsx";
+import { SignOutButton } from "../../../components/auth/sign-out-button.tsx";
 
-export const metadata: Metadata = { title: "Tenant portal" };
+export const metadata: Metadata = { title: "My home" };
 
-/** Checkpoint 3 landing: proves the guard. Real screens arrive in Checkpoints 4–6. */
-export default async function Page() {
+export default async function TenantHome({
+  searchParams,
+}: {
+  searchParams: Promise<{ paid?: string }>;
+}) {
   const actor = await requirePageRole(["TENANT"], "/tenant");
+  const dash = await getTenantDashboard(db, actor);
+  const paid = (await searchParams).paid;
+  const t = dash?.active;
+  const overdue = t?.nextDueDate && t.nextDueDate < new Date(new Date().toDateString());
   return (
-    <main className="mx-auto max-w-3xl px-5 py-10">
-      <header className="flex items-center justify-between gap-4">
-        <Brand />
-        <SignOutButton />
-      </header>
-      <section className="mt-12">
-        <div className="flex flex-wrap gap-2">
-          {actor.roles.map((r) => (
-            <Badge key={r.role} tone="accent">
-              {r.role.toLowerCase().replace(/_/g, " ")}
-            </Badge>
-          ))}
-          {actor.twoFactorVerified && <Badge tone="success">2FA</Badge>}
+    <main>
+      <SiteHeader />
+      <div className="mx-auto max-w-5xl px-5 py-8 sm:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-sm text-text-muted">Welcome back</p>
+            <h1 className="font-display text-2xl font-bold">
+              {dash?.tenant.fullName ?? actor.label}
+            </h1>
+          </div>
+          <div className="flex gap-2">
+            <ButtonLink href="/account/security" variant="secondary" size="sm">
+              Security
+            </ButtonLink>
+            <SignOutButton />
+          </div>
         </div>
-        <h1 className="mt-3 font-display text-display-sm font-semibold tracking-tight">
-          Tenant portal
-        </h1>
-        <p className="mt-2 text-text-muted">
-          Signed in as {actor.label}. Only your own tenancy is visible here.
-        </p>
-        <ul className="mt-6 grid gap-3 sm:grid-cols-2">
-          <li className="rounded-xl border border-border bg-surface p-4 text-sm">
-            Next payment and history — Checkpoint 5
-          </li>
-          <li className="rounded-xl border border-border bg-surface p-4 text-sm">
-            Receipts and documents — Checkpoint 5
-          </li>
-        </ul>
-      </section>
+        {paid && (
+          <p
+            role="status"
+            className="mt-6 rounded-xl bg-success-soft px-4 py-3 text-sm text-success"
+          >
+            Payment submitted. It shows as pending until it’s verified against the statement.
+          </p>
+        )}
+
+        {!t ? (
+          <EmptyState
+            className="mt-8"
+            title="No active tenancy"
+            description="If you’ve just moved in, your tenancy appears here once TG Housing verifies your details."
+          />
+        ) : (
+          <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+            <section
+              className="rounded-3xl bg-[linear-gradient(135deg,#12129e_0%,#090985_60%,#1a7f8e_140%)] p-6 text-white"
+              aria-labelledby="due"
+            >
+              <p className="text-sm text-white/75">
+                {t.unit.property.title} · {t.unit.name}
+              </p>
+              <p className="text-xs text-white/60">
+                {t.unit.property.area}, {t.unit.property.city} · {t.reference}
+              </p>
+              <div className="mt-8 flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <p id="due" className="text-xs tracking-widest text-white/65 uppercase">
+                    {overdue ? "Rent overdue since" : "Next rent due"}
+                  </p>
+                  <p className="mt-1 font-display text-4xl font-bold tabular">
+                    {fcfa(t.rentAmount)}
+                  </p>
+                  <p className="mt-1 flex items-center gap-1.5 text-sm text-white/85">
+                    <CalendarClock className="size-4" aria-hidden="true" />{" "}
+                    {t.nextDueDate ? shortDate(t.nextDueDate) : "—"}
+                  </p>
+                </div>
+                <ButtonLink
+                  href="/tenant/pay"
+                  variant="glass"
+                  size="lg"
+                  icon={<Upload className="size-4" />}
+                >
+                  Submit a payment
+                </ButtonLink>
+              </div>
+            </section>
+            <section className="rounded-3xl border border-border bg-surface" aria-labelledby="hist">
+              <h2 id="hist" className="border-b border-border px-5 py-4 text-sm font-semibold">
+                Payments & receipts
+              </h2>
+              <ul className="divide-y divide-border">
+                {t.payments.length === 0 && (
+                  <li className="px-5 py-4 text-sm text-text-muted">No payments yet.</li>
+                )}
+                {t.payments.map((p) => (
+                  <li key={p.id} className="flex items-center gap-3 px-5 py-3">
+                    <Receipt className="size-5 shrink-0 text-text-muted" aria-hidden="true" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium">
+                        {shortDate(p.periodStart)} – {shortDate(p.periodEnd)} · {fcfa(p.amount)}
+                      </p>
+                      <p className="truncate text-xs text-text-muted">
+                        {p.status === "REJECTED" ? p.rejectionReason : p.reference}
+                      </p>
+                    </div>
+                    {p.receipt ? (
+                      <a
+                        href={`/tenant/receipts/${p.receipt.receiptNumber}`}
+                        className="text-xs font-semibold text-accent hover:underline"
+                      >
+                        Receipt
+                      </a>
+                    ) : (
+                      <StatusBadge status={p.status} />
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+            <section
+              className="rounded-3xl border border-border bg-surface p-5"
+              aria-labelledby="docs"
+            >
+              <h2 id="docs" className="text-sm font-semibold">
+                Documents
+              </h2>
+              {t.documents.length ? (
+                <ul className="mt-3 space-y-2">
+                  {t.documents.map((d) => (
+                    <li key={d.id} className="flex items-center gap-2 text-sm">
+                      <FileText className="size-4 text-text-muted" />
+                      {d.title}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-2 text-sm text-text-muted">
+                  Your tenancy documents will appear here.
+                </p>
+              )}
+            </section>
+            <section
+              className="rounded-3xl border border-border bg-surface p-5"
+              aria-labelledby="notes"
+            >
+              <h2 id="notes" className="flex items-center gap-2 text-sm font-semibold">
+                <Bell className="size-4" /> Updates
+              </h2>
+              {dash?.notifications.length ? (
+                <ul className="mt-3 space-y-3">
+                  {dash.notifications.map((n) => (
+                    <li key={n.id} className="text-sm">
+                      <p className="font-medium">{n.title}</p>
+                      <p className="text-text-muted">{n.body}</p>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-2 text-sm text-text-muted">No updates yet.</p>
+              )}
+            </section>
+          </div>
+        )}
+      </div>
     </main>
   );
 }

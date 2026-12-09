@@ -81,6 +81,8 @@ export interface PropertyCardProps {
   video?: VideoSource;
   selected?: boolean;
   onToggleSelect?: () => void;
+  /** Custom action in the price row (e.g. a client component from a server page). */
+  action?: ReactNode;
   className?: string;
 }
 
@@ -102,6 +104,7 @@ export function PropertyCard({
   video,
   selected = false,
   onToggleSelect,
+  action,
   className,
 }: PropertyCardProps) {
   const policy = useMediaPolicy();
@@ -158,19 +161,17 @@ export function PropertyCard({
         )}
       </div>
       <div className="flex flex-1 flex-col gap-3 p-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-xs font-medium tracking-wide text-text-subtle uppercase">
-              {typeLabel}
-            </p>
-            <h3 className="mt-1 font-display text-base leading-snug font-semibold text-text">
-              <a href={href} className="after:absolute after:inset-0 focus-visible:outline-none">
-                {title}
-              </a>
-            </h3>
-            <p className="mt-1 text-sm text-text-muted">{location}</p>
-          </div>
-          {availability}
+        <div className="min-w-0">
+          <p className="text-xs font-medium tracking-wide text-text-subtle uppercase">
+            {typeLabel}
+          </p>
+          <h3 className="mt-1 font-display text-base leading-snug font-semibold text-text">
+            <a href={href} className="after:absolute after:inset-0 focus-visible:outline-none">
+              {title}
+            </a>
+          </h3>
+          <p className="mt-1 text-sm text-text-muted">{location}</p>
+          <div className="mt-2">{availability}</div>
         </div>
         {facts.length > 0 && (
           <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-text-muted">
@@ -184,7 +185,8 @@ export function PropertyCard({
             {price}
             {period && <span className="text-sm font-normal text-text-muted"> / {period}</span>}
           </p>
-          {onToggleSelect && (
+          {action}
+          {!action && onToggleSelect && (
             <button
               type="button"
               onClick={onToggleSelect}

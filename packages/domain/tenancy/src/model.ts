@@ -1,3 +1,4 @@
+import { z } from "zod";
 /** Types and status state machines for the tenancy domain. */
 import type { RentPaymentStatus, TenancyStatus } from "@techverse/platform-db";
 
@@ -51,4 +52,33 @@ export class DomainError extends Error {
     super(message);
     this.name = "DomainError";
   }
+}
+
+export const OnboardingInput = z.object({
+  token: z.string().regex(/^[a-f0-9]{32}$/, "This QR link isn’t valid"),
+  fullName: z.string().trim().min(2, "Enter your full name").max(120),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^\+?[0-9 ()-]{8,20}$/, "Enter a phone number, e.g. +229 01 97 00 00 00"),
+  occupation: z.string().trim().max(120).optional(),
+  emergencyContact: z.string().trim().min(5, "Add someone we can reach in an emergency").max(160),
+  consent: z.literal(true, { message: "Please confirm the details are correct" }),
+});
+export type OnboardingInput = z.infer<typeof OnboardingInput>;
+
+export const ApproveOnboardingInput = z.object({
+  onboardingId: z.string().uuid(),
+  startDate: z.iso.date(),
+  rentAmount: z.string().regex(/^\d{1,16}(\.\d{1,2})?$/, "Enter the rent in FCFA"),
+  dueDay: z.number().int().min(1).max(28),
+});
+export type ApproveOnboardingInput = z.infer<typeof ApproveOnboardingInput>;
+
+/** First due date strictly after `after`, on `dueDay` of a month (UTC dates). */
+export function nextDueDateAfter(after: Date, dueDay: number): Date {
+  const y = after.getUTCFullYear();
+  const m = after.getUTCMonth();
+  const candidate = new Date(Date.UTC(y, m, dueDay));
+  return candidate > after ? candidate : new Date(Date.UTC(y, m + 1, dueDay));
 }

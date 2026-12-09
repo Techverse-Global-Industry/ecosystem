@@ -2,6 +2,7 @@ import type { Consumer } from "@techverse/platform-outbox";
 import { incomingPaymentsConsumer, receiptLinksConsumer } from "@techverse/domain-ledger";
 import { catalogPaymentResultsConsumer } from "@techverse/domain-catalog";
 import { eventProjectionConsumer } from "@techverse/domain-events";
+import { rentPaymentResultsConsumer } from "@techverse/domain-tenancy";
 
 /**
  * Every outbox consumer, wired here (the worker is the only place that knows
@@ -12,5 +13,5 @@ export const consumers: readonly Consumer[] = [
   catalogPaymentResultsConsumer, // payment.verified/rejected (TechVerse) → entitlement + receipt
   receiptLinksConsumer, // receipt.issued → TG Management receipt reference
   eventProjectionConsumer, // event.approved (TG Housing) → TechVerse event
-  // Checkpoint 5: tenancy payment results (TG Housing receipts).
+  rentPaymentResultsConsumer, // payment.verified/rejected (TG Housing) → rent receipt, next due date
 ];

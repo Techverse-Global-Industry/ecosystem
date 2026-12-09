@@ -1,0 +1,35 @@
+/** Formatting for TG Housing pages (FCFA, Benin time). */
+export const fcfa = (amount: { toFixed(n: number): string } | number) =>
+  `${Number(typeof amount === "number" ? amount : amount.toFixed(2)).toLocaleString("fr-FR")} F`;
+export const period = (p: string) => (p === "month" ? "month" : p === "year" ? "year" : "");
+export const shortDate = (d: Date) =>
+  d.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "Africa/Porto-Novo",
+  });
+export const dateTime = (d: Date) =>
+  d.toLocaleString("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Africa/Porto-Novo",
+  });
+export const ago = (d: Date | null) => {
+  if (!d) return "never";
+  const days = Math.floor((Date.now() - d.getTime()) / 86_400_000);
+  return days <= 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
+};
+/** Video playback URL for a Cloudflare Stream id, when the stream account is configured (D-045). */
+export const streamUrls = (id: string | null) => {
+  const code = process.env.STREAM_CUSTOMER_CODE;
+  if (!id || !code) return null;
+  return {
+    src: `https://customer-${code}.cloudflarestream.com/${id}/manifest/video.m3u8`,
+    poster: `https://customer-${code}.cloudflarestream.com/${id}/thumbnails/thumbnail.jpg?time=2s&height=600`,
+    type: "application/x-mpegURL",
+  };
+};

@@ -1,0 +1,25 @@
+{
+  "name": "@techverse/platform-documents",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Printable PDFs: receipts and unit QR posters.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "pdf-lib": "^1.17.1",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "@techverse/config": "workspace:*",
+    "@types/node": "^22.0.0",
+    "@types/qrcode": "^1.5.5",
+    "typescript": "~5.9.3",
+    "vitest": "^3.2.0"
+  }
+}

@@ -8,7 +8,7 @@
  * Every seeded account uses SEED_DEFAULT_PASSWORD (see .env.example).
  */
 import { hash } from "@node-rs/argon2";
-import { createDb, type AppKey, type AppRole } from "../src/index.ts";
+import { createDb, nextReference, type AppKey, type AppRole } from "../src/index.ts";
 import { seedExtras } from "./seed-extras.ts";
 
 if (process.env.NODE_ENV === "production") {
@@ -537,7 +537,7 @@ async function main() {
   // A three-property request basket (spec §44 D).
   await db.propertyRequest.create({
     data: {
-      reference: "TGH-REQ-2026-000001",
+      reference: await nextReference(db, "TGH-REQ"),
       contactName: "Demo Customer",
       contactPhone: "+22901970000050",
       preferredContact: "WHATSAPP",

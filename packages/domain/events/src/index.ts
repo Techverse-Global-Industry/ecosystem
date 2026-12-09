@@ -9,3 +9,21 @@ export {
   activeHighlight,
   eventProjectionConsumer,
 } from "./service.ts";
+export {
+  listMyEvents,
+  getEventForEditing,
+  saveEventDraft,
+  submitEvent,
+  listEventsForReview,
+  reviewEvent,
+  listPublishedHousingEvents,
+  getPublishedHousingEvent,
+  housingHighlight,
+} from "./housing.ts";
+export {
+  EventInput,
+  EventError,
+  MAX_EVENT_CREATORS,
+  HIGHLIGHT_DAYS,
+  COUNTRY_LABEL,
+} from "./model.ts";

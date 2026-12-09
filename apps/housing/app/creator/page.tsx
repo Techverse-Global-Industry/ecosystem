@@ -1,44 +1,65 @@
 import type { Metadata } from "next";
-import { Badge } from "@techverse/ui";
-import { Brand } from "../../components/brand.tsx";
-import { SignOutButton } from "../../components/auth/sign-out-button.tsx";
+import { Plus } from "lucide-react";
+import { ButtonLink, EmptyState, StatusBadge } from "@techverse/ui";
+import { listMyEvents } from "@techverse/domain-events";
+import { db } from "../../server/db.ts";
+import { dateTime } from "../../server/format.ts";
 import { requirePageRole } from "../../server/guard.ts";
+import { SiteHeader } from "../../components/site/header.tsx";
+import { SignOutButton } from "../../components/auth/sign-out-button.tsx";
 
-export const metadata: Metadata = { title: "Event creator" };
+export const metadata: Metadata = { title: "My events" };
 
-/** Checkpoint 3 landing: proves the guard. Real screens arrive in Checkpoints 4–6. */
-export default async function Page() {
+/** Event creators: events only — no access to tenants or finance (spec §9). */
+export default async function CreatorHome() {
   const actor = await requirePageRole(["EVENT_CREATOR"], "/creator");
+  const events = await listMyEvents(db, actor);
   return (
-    <main className="mx-auto max-w-3xl px-5 py-10">
-      <header className="flex items-center justify-between gap-4">
-        <Brand />
-        <SignOutButton />
-      </header>
-      <section className="mt-12">
-        <div className="flex flex-wrap gap-2">
-          {actor.roles.map((r) => (
-            <Badge key={r.role} tone="accent">
-              {r.role.toLowerCase().replace(/_/g, " ")}
-            </Badge>
-          ))}
-          {actor.twoFactorVerified && <Badge tone="success">2FA</Badge>}
+    <main>
+      <SiteHeader />
+      <div className="mx-auto max-w-4xl px-5 py-8 sm:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="font-display text-2xl font-bold">My events</h1>
+            <p className="text-sm text-text-muted">
+              Drafts are private. Submitted events are reviewed by TG Housing before they’re
+              published.
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <ButtonLink href="/creator/events/new" icon={<Plus className="size-4" />}>
+              New event
+            </ButtonLink>
+            <SignOutButton />
+          </div>
         </div>
-        <h1 className="mt-3 font-display text-display-sm font-semibold tracking-tight">
-          Event creator
-        </h1>
-        <p className="mt-2 text-text-muted">
-          Signed in as {actor.label}. You can create and submit events; an admin approves them.
-        </p>
-        <ul className="mt-6 grid gap-3 sm:grid-cols-2">
-          <li className="rounded-xl border border-border bg-surface p-4 text-sm">
-            Drafts and submissions — Checkpoint 5
-          </li>
-          <li className="rounded-xl border border-border bg-surface p-4 text-sm">
-            No access to tenants or finance
-          </li>
-        </ul>
-      </section>
+        {events.length ? (
+          <ul className="mt-8 space-y-3">
+            {events.map((e) => (
+              <li key={e.id}>
+                <a
+                  href={`/creator/events/${e.id}`}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface p-4 hover:border-border-strong"
+                >
+                  <span>
+                    <span className="block font-semibold">{e.title}</span>
+                    <span className="text-sm text-text-muted">
+                      {dateTime(e.startsAt)} · {e.city}
+                    </span>
+                  </span>
+                  <StatusBadge status={e.status} />
+                </a>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <EmptyState
+            className="mt-8"
+            title="No events yet"
+            description="Create a draft, then submit it for approval."
+          />
+        )}
+      </div>
     </main>
   );
 }
