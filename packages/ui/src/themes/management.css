@@ -1,0 +1,54 @@
+/* TG Management — calm, dense, data-first. Dark by default, light available. Brand gold as the only accent. */
+:root,
+[data-mode="dark"] {
+  --tv-bg: #0b0c0f;
+  --tv-bg-elevated: #111216;
+  --tv-surface: #15161b;
+  --tv-surface-2: #1c1d23;
+  --tv-border: #26272e;
+  --tv-border-strong: #34353d;
+  --tv-text: #ededef;
+  --tv-text-muted: #a1a1aa;
+  --tv-text-subtle: #8b8b94;
+  --tv-accent: #e9a23b;
+  --tv-accent-strong: #f0ad50;
+  --tv-accent-contrast: #1a1006;
+  --tv-accent-soft: rgb(233 162 59 / 0.13);
+  --tv-focus: #f0ad50;
+  --tv-success: #4cc38a;
+  --tv-success-soft: rgb(76 195 138 / 0.12);
+  --tv-warning: #e5b53e;
+  --tv-warning-soft: rgb(229 181 62 / 0.12);
+  --tv-danger: #f2766b;
+  --tv-danger-soft: rgb(242 118 107 / 0.12);
+  --tv-info: #7aa7ff;
+  --tv-info-soft: rgb(122 167 255 / 0.12);
+  --tv-overlay: rgb(0 0 0 / 0.6);
+  color-scheme: dark;
+}
+[data-mode="light"] {
+  --tv-bg: #f7f7f5;
+  --tv-bg-elevated: #ffffff;
+  --tv-surface: #ffffff;
+  --tv-surface-2: #f1f1ee;
+  --tv-border: #e4e4e0;
+  --tv-border-strong: #cfcfca;
+  --tv-text: #18181b;
+  --tv-text-muted: #52525b;
+  --tv-text-subtle: #6b6b73;
+  --tv-accent: #a65d0b;
+  --tv-accent-strong: #8a4c06;
+  --tv-accent-contrast: #ffffff;
+  --tv-accent-soft: #fdf4ea;
+  --tv-focus: #a65d0b;
+  --tv-success: #126b32;
+  --tv-success-soft: #e3f3e8;
+  --tv-warning: #8a5a00;
+  --tv-warning-soft: #fbf0d6;
+  --tv-danger: #b42318;
+  --tv-danger-soft: #fde7e4;
+  --tv-info: #1d4ed8;
+  --tv-info-soft: #e3ebfd;
+  --tv-overlay: rgb(20 20 24 / 0.4);
+  color-scheme: light;
+}

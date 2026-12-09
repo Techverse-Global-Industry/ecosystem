@@ -1,4 +1,123 @@
-/* Shared design tokens as CSS variables (Checkpoint 2). */
-:root {
-  --tv-gold: #e8b04a;
+/*
+ * TechVerse shared design language.
+ * One scale for spacing, radii, type and motion; each product supplies its own
+ * palette by setting the semantic variables below (see ./themes/*.css).
+ * Apps import: tailwindcss → this file → one theme file.
+ */
+@theme inline {
+  /* Semantic colours (values come from the active product theme) */
+  --color-bg: var(--tv-bg);
+  --color-bg-elevated: var(--tv-bg-elevated);
+  --color-surface: var(--tv-surface);
+  --color-surface-2: var(--tv-surface-2);
+  --color-border: var(--tv-border);
+  --color-border-strong: var(--tv-border-strong);
+  --color-text: var(--tv-text);
+  --color-text-muted: var(--tv-text-muted);
+  --color-text-subtle: var(--tv-text-subtle);
+  --color-accent: var(--tv-accent);
+  --color-accent-strong: var(--tv-accent-strong);
+  --color-accent-contrast: var(--tv-accent-contrast);
+  --color-accent-soft: var(--tv-accent-soft);
+  --color-focus: var(--tv-focus);
+  --color-success: var(--tv-success);
+  --color-success-soft: var(--tv-success-soft);
+  --color-warning: var(--tv-warning);
+  --color-warning-soft: var(--tv-warning-soft);
+  --color-danger: var(--tv-danger);
+  --color-danger-soft: var(--tv-danger-soft);
+  --color-info: var(--tv-info);
+  --color-info-soft: var(--tv-info-soft);
+  --color-overlay: var(--tv-overlay);
+
+  /* Type */
+  --font-sans: var(--tv-font-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--tv-font-display), var(--tv-font-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--tv-font-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+@theme {
+  /* Radii — shared across products */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-2xl: 32px;
+
+  /* Type scale (fluid display sizes for mobile-first) */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-display-sm: clamp(1.75rem, 1.2rem + 2.4vw, 2.5rem);
+  --text-display-sm--line-height: 1.1;
+  --text-display: clamp(2.25rem, 1.4rem + 4vw, 4rem);
+  --text-display--line-height: 1.02;
+  --text-display-lg: clamp(2.75rem, 1.5rem + 6vw, 6rem);
+  --text-display-lg--line-height: 0.98;
+
+  /* Motion durations and easing */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-emphasized: cubic-bezier(0.3, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --duration-instant: 120ms;
+  --duration-fast: 200ms;
+  --duration-base: 320ms;
+  --duration-slow: 600ms;
+
+  --animate-shimmer: tv-shimmer 1.6s linear infinite;
+  --animate-spin-slow: spin 60s linear infinite;
+  --animate-pulse-soft: tv-pulse-soft 2.4s var(--ease-standard) infinite;
+
+  @keyframes tv-shimmer {
+    from {
+      background-position: 200% 0;
+    }
+    to {
+      background-position: -200% 0;
+    }
+  }
+  @keyframes tv-pulse-soft {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.45;
+    }
+  }
+}
+
+@layer base {
+  html {
+    background: var(--tv-bg);
+    color: var(--tv-text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: var(--tv-accent);
+    color: var(--tv-accent-contrast);
+  }
+  /* Visible, consistent focus for keyboard users */
+  :focus-visible {
+    outline: 2px solid var(--tv-focus);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

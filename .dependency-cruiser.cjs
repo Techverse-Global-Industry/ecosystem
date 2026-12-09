@@ -120,7 +120,7 @@ module.exports = {
   ],
   options: {
     doNotFollow: { path: "node_modules" },
-    exclude: { path: "(\\.next/|/generated/|/dist/|\\.turbo/)" },
+    exclude: { path: "(\\.next/|/generated/|/dist/|\\.turbo/|next-env\\.d\\.ts$)" },
     tsPreCompilationDeps: true,
     combinedDependencies: true,
     preserveSymlinks: false,

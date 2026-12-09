@@ -1,0 +1,27 @@
+/* TechVerse Global — "a universe of tech". Deep space, gold light (brand #F37C08 / #F0AD50). */
+:root {
+  --tv-bg: #05060a;
+  --tv-bg-elevated: #0a0c13;
+  --tv-surface: rgb(255 255 255 / 0.04);
+  --tv-surface-2: rgb(255 255 255 / 0.07);
+  --tv-border: rgb(255 255 255 / 0.1);
+  --tv-border-strong: rgb(255 255 255 / 0.18);
+  --tv-text: #f6f1e7;
+  --tv-text-muted: #b3ada3;
+  --tv-text-subtle: #8a857e;
+  --tv-accent: #f0ad50;
+  --tv-accent-strong: #f37c08;
+  --tv-accent-contrast: #1a1006;
+  --tv-accent-soft: rgb(240 173 80 / 0.14);
+  --tv-focus: #ffd18a;
+  --tv-success: #5fd39a;
+  --tv-success-soft: rgb(95 211 154 / 0.14);
+  --tv-warning: #f5c451;
+  --tv-warning-soft: rgb(245 196 81 / 0.14);
+  --tv-danger: #ff7a6b;
+  --tv-danger-soft: rgb(255 122 107 / 0.14);
+  --tv-info: #8ab4ff;
+  --tv-info-soft: rgb(138 180 255 / 0.14);
+  --tv-overlay: rgb(2 3 6 / 0.72);
+  color-scheme: dark;
+}

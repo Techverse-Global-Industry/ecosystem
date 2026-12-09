@@ -1,5 +1,41 @@
 # Changelog
 
+## Checkpoint 2: Design system (2026-12-09)
+
+### Added
+
+- **`packages/ui`**: shared tokens and three product themes (D-021, D-022), plus:
+  - **Components:** Button, IconButton, Badge, StatusBadge (one colour per workflow status across all products), VerificationBadge, Card, Field/Input/Select/Textarea/Checkbox, FilterChips, FilterBar, DataTable (sortable, keyboard-operable rows, loading skeletons, empty state, mobile column hiding), Modal (native dialog, bottom sheet on phones), Tabs, StatTile, Sparkline, BarList, Timeline, Kbd, CommandPalette (⌘K / Ctrl K), HeroMedia and PropertyCard (video-first, network-aware).
+  - **Motion:** MotionProvider (honours reduced motion), Reveal, Stagger, KenBurns, CountUp.
+  - **Hook:** `useMediaPolicy` (reduced motion, Save-Data, slow networks).
+- **TechVerse `/design`:** the "universe of tech" hero is a live canvas starfield with TechVerse at the core. What it offers (Projects, Training, Events, Community) is on the inner orbit and the products (TG Housing, TG Management, TG Arena, TG Secure, TG Commerce) are on the outer orbit, each one a link. Also: marketplace cards, the temporary event highlight and the component gallery.
+- **TG Housing `/design`:**
+  - A Villa Tour–style hero: aerial Cadjèhoun photo, frosted "Choose your area" card, photo credit.
+  - The listings grid with verification states.
+  - A multi-property request basket with a sticky bar and request modal.
+  - The request status tracker.
+  - The Mini Service Apartment room switcher.
+  - A tenant dashboard snapshot.
+  - The component gallery and photo credits.
+- **TG Management `/design`:** a working app shell (sidebar, business switcher, command palette, light/dark), KPI tiles computed from the sample rows, an income vs expenses chart, a verification queue with a record panel (evidence, verify/reject with a required reason, record comments, audit trail) and the planning board.
+- **Assets restored from git history:** logos and four licensed Cotonou photos with credits (D-023).
+
+### Verified
+
+- All checks pass: lint, boundaries, typecheck (20 packages), 28 tests and format.
+- All three apps build, `/design` included.
+- **Browser checks** (desktop 1440 px and phone 375 px):
+  - no horizontal overflow on any `/design` page and no console errors
+  - verifying a payment updates the KPIs and the queue count, and locks the record
+  - ⌘K runs commands, and light/dark mode switches
+- WCAG AA contrast passes for every theme token pair.
+
+### Not verified
+
+- Lighthouse scores were not run.
+- Reduced-motion and Save-Data fallbacks are implemented but not tested by emulation.
+- Android Chrome on a real device is not tested yet.
+
 ## Checkpoint 1: Foundation (2026-12-08)
 
 ### Added

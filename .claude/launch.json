@@ -1,0 +1,23 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "techverse",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@techverse/app-techverse", "dev"],
+      "port": 3000
+    },
+    {
+      "name": "housing",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@techverse/app-housing", "dev"],
+      "port": 3001
+    },
+    {
+      "name": "management",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@techverse/app-management", "dev"],
+      "port": 3002
+    }
+  ]
+}

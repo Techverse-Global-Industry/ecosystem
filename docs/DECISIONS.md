@@ -101,3 +101,41 @@ The previous repository contents, including the old `AGENTS.md` design note, wer
 ### D-020 MotionSites designs are references, not imports ⚑
 
 The MotionSites account has no Studio plan and no membership. All the referenced designs (Villa Tour, Zenith Realty, the space and dashboard designs) are **premium and locked**, so their code and media cannot be used. The UI will be original code that follows their layout and mood, and **no MotionSites media will be used**. Hero media for TG Housing needs a decision about Benin imagery: see the CHANGELOG's "next" section.
+
+## Design system (Checkpoint 2, 2026-12-09)
+
+### D-021 One design language, three palettes
+
+`packages/ui/src/styles.css` holds the shared language: radii, a fluid type scale, motion durations and easing, focus rings, and reduced-motion handling. It maps semantic Tailwind colours (`bg-surface`, `text-text-muted`, `bg-accent`…) to CSS variables. Each app imports exactly one palette:
+
+- `themes/techverse.css`: deep space with brand gold (#F0AD50 / #F37C08).
+- `themes/housing.css`: TG royal blue (#090985) on Atlantic sand, with laterite, palm and lagoon notes.
+- `themes/management.css`: dark by default plus a light mode, with gold as the only accent.
+
+Every text and status token pair passes WCAG AA (≥ 4.5:1), checked by script.
+
+### D-022 Fonts
+
+Geist (sans) and Geist Mono are shared. The display face carries each product's personality: Space Grotesk for TechVerse, Plus Jakarta Sans for TG Housing, and Geist alone for TG Management (density over flourish). All are served through `next/font`, which self-hosts them at build time.
+
+### D-023 Assets restored from the previous repository ⚑
+
+- **Logos:** the TechVerse logo and the TG Housing logos are the company's own artwork. The TechVerse emblem was cut out onto transparency. A transparent roofline mark (white and blue) was cut from the TG Housing logo.
+- **Photos:** four photos of Cotonou from **Wikimedia Commons**, licensed CC0, CC BY 4.0 and CC BY-SA 4.0, with full credits in `apps/housing/public/assets/photos/credits.json`. Every page that shows a CC BY or CC BY-SA photo **must show the credit**; the hero and the footer do. The images are shown as they are, not altered, which keeps share-alike obligations simple.
+- **Nothing loads from MotionSites.** The premium designs were references only (D-020).
+
+### D-024 Listings never borrow neighbourhood photos
+
+Spec §7 makes media central, and a city photo standing in for a property would mislead. Listings without media show an honest, branded placeholder ("Photos on the way" / "Video tour on the way") until the property is filmed.
+
+### D-025 Video policy
+
+`HeroMedia` and `PropertyCard` play muted, inline, looping video only when the device allows it. Reduced motion, Save-Data and 2G/3G connections fall back to a still image, with a slow Ken Burns push-in when motion is allowed. Card previews load only on hover or focus, or when the user taps "Video tour"; never for every card up front. There is no hero video yet: none was purchased or generated.
+
+### D-026 No `@/` import alias in apps
+
+Apps use relative imports. dependency-cruiser cannot resolve per-app path aliases, and an unresolvable import would weaken the boundary check.
+
+### D-027 `tailwind-merge` in `cn()`
+
+Callers can override a component's default classes (for example, padding on an icon button) predictably.

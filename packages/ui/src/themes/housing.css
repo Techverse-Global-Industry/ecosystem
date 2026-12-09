@@ -1,0 +1,36 @@
+/*
+ * TG Housing — warm, trustworthy, rooted in Benin. TG royal blue (brand #090985)
+ * on Atlantic sand, with laterite red, palm green and lagoon teal as supporting notes.
+ */
+:root {
+  --tv-bg: #fbf8f3;
+  --tv-bg-elevated: #ffffff;
+  --tv-surface: #ffffff;
+  --tv-surface-2: #f3ede4;
+  --tv-border: #e7dfd3;
+  --tv-border-strong: #cfc4b4;
+  --tv-text: #14152a;
+  --tv-text-muted: #55576b;
+  --tv-text-subtle: #6f7083;
+  --tv-accent: #12129e;
+  --tv-accent-strong: #090985;
+  --tv-accent-contrast: #ffffff;
+  --tv-accent-soft: #e7e7fa;
+  --tv-focus: #12129e;
+  --tv-success: #1d6b47;
+  --tv-success-soft: #e2f1e8;
+  --tv-warning: #8a5300;
+  --tv-warning-soft: #fbeed5;
+  --tv-danger: #b0361f;
+  --tv-danger-soft: #fbe5df;
+  --tv-info: #146f7c;
+  --tv-info-soft: #def0f2;
+  --tv-overlay: rgb(10 10 40 / 0.55);
+
+  /* Benin notes */
+  --tg-laterite: #b4532a;
+  --tg-palm: #1f6b4a;
+  --tg-lagoon: #1a7f8e;
+  --tg-sand: #efe3cf;
+  color-scheme: light;
+}

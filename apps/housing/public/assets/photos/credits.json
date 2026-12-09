@@ -1,0 +1,50 @@
+[
+  {
+    "file": "/assets/photos/cotonou-zongo-panorama.jpg",
+    "title": "Vue panoramique du quartier Zongo à Cotonou au Bénin",
+    "creator": "Adoscam",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "page": "https://commons.wikimedia.org/wiki/File:Vue_panoramique_du_quartier_Zongo_%C3%A0_Cotonou_au_B%C3%A9nin.jpg",
+    "credit": "\"Vue panoramique du quartier Zongo à Cotonou au Bénin\" by Adoscam, CC0, via Wikimedia Commons",
+    "creditRequired": false,
+    "notes": []
+  },
+  {
+    "file": "/assets/photos/cotonou-cadjehoun-aerial.jpg",
+    "title": "Vue panoramique quartier cadjéhoun-Cotonou au Bénin 1",
+    "creator": "Adoscam",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Vue_panoramique_quartier_cadj%C3%A9houn-Cotonou_au_B%C3%A9nin_1.jpg",
+    "credit": "\"Vue panoramique quartier cadjéhoun-Cotonou au Bénin 1\" by Adoscam, CC BY-SA 4.0, via Wikimedia Commons",
+    "creditRequired": true,
+    "notes": [
+      "Share-alike: an altered version (recoloured, combined with other pictures) must be shared under the same licence."
+    ]
+  },
+  {
+    "file": "/assets/photos/cotonou-beach-road.jpg",
+    "title": "Plage de Cotonou 1",
+    "creator": "Alacoolwiki",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Plage_de_Cotonou_1.jpg",
+    "credit": "\"Plage de Cotonou 1\" by Alacoolwiki, CC BY 4.0, via Wikimedia Commons",
+    "creditRequired": true,
+    "notes": []
+  },
+  {
+    "file": "/assets/photos/cotonou-xwlacodji-rooftops.jpg",
+    "title": "Vue sur xwlacodji, Cotonou depuis un immeuble 2",
+    "creator": "Saliousoft",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Vue_sur_xwlacodji,_Cotonou_depuis_un_immeuble_2.jpg",
+    "credit": "\"Vue sur xwlacodji, Cotonou depuis un immeuble 2\" by Saliousoft, CC BY-SA 4.0, via Wikimedia Commons",
+    "creditRequired": true,
+    "notes": [
+      "Share-alike: an altered version (recoloured, combined with other pictures) must be shared under the same licence."
+    ]
+  }
+]

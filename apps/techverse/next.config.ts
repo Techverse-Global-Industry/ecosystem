@@ -12,6 +12,7 @@ const config: NextConfig = {
   poweredByHeader: false,
   // Workspace packages ship TypeScript source.
   transpilePackages: ["@techverse/ui", "@techverse/platform-auth", "@techverse/platform-contracts"],
+  images: { formats: ["image/avif", "image/webp"] },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

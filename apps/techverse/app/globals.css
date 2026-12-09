@@ -1,2 +1,4 @@
 @import "tailwindcss";
 @import "@techverse/ui/styles.css";
+@import "@techverse/ui/themes/techverse.css";
+@source "../../../packages/ui/src";
