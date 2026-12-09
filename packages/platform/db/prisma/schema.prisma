@@ -174,6 +174,18 @@ model Verification {
   @@schema("identity")
 }
 
+/// Sign-in / sign-up / reset rate-limit counters, shared by every server instance (D-031).
+/// `key` is the client IP + path; rows older than the longest window are pruned by Better Auth.
+model RateLimit {
+  id          String @id @default(uuid()) @db.Uuid
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+
+  @@index([lastRequest])
+  @@schema("identity")
+}
+
 /// TOTP secret + backup codes (encrypted by Better Auth).
 model TwoFactor {
   id                      String    @id @default(uuid()) @db.Uuid

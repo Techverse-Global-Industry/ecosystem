@@ -25,7 +25,7 @@ export interface AppAuthOptions {
   sendPasswordReset?: (data: { email: string; url: string }) => Promise<void>;
   /** Framework plugins from the app (e.g. nextCookies()). */
   plugins?: BetterAuthPlugin[];
-  /** Turn off Better Auth's in-memory IP rate limiter (tests). Account lockout still applies. */
+  /** Turn off Better Auth's IP rate limiter (tests). Account lockout still applies. */
   disableRateLimit?: boolean;
 }
 
@@ -114,6 +114,8 @@ export function createAppAuth(opts: AppAuthOptions) {
     },
     rateLimit: {
       enabled: !opts.disableRateLimit,
+      // Counters live in Postgres so every server instance shares them (D-031).
+      storage: "database",
       window: 60,
       max: 100,
       customRules: {

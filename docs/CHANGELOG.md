@@ -1,5 +1,55 @@
 # Changelog
 
+## Checkpoint 7: PWA, hardening and launch readiness (2026-12-09)
+
+### Added
+
+- **PWA (all three apps):**
+  - web app manifests with 192/512 and maskable icons (generated from the brand marks by `scripts/make-pwa-icons.py`), plus Apple touch icons
+  - a service worker that caches only static assets and shows an offline page when there's no network; pages and private files are never cached (D-062)
+  - branded `offline.html`, `not-found` and `error` pages, and a last-resort `global-error`
+- **Monitoring:**
+  - `instrumentation.ts` in each app logs server errors as JSON lines, with the same reference digest shown to the user
+  - the worker logs JSON and survives a failed outbox pass (D-060)
+- **Shared sign-in rate limiting:** moved to Postgres (`identity.RateLimit`, migration `20261209200000_shared_rate_limit`), so it holds across all server instances (D-031)
+- **Backups:**
+  - `restore:verify` compares a restored database with its source (tables, rows, migrations, ledger totals, sequences, roles, audit protection)
+  - `pnpm db:restore-drill` does an online backup and restore of the local database, then runs that check
+- **Deployment:**
+  - `vercel.json` per app (Frankfurt region, D-061)
+  - a manual "Migrate database" workflow per environment
+  - Dependabot
+  - `infra/DEPLOY.md`, `infra/RUNBOOK.md` (rollback, outbox recovery, restore, drill log) and `infra/env/worker.env.example`
+- **`docs/ACCEPTANCE.md`:** pass/fail against spec §42
+
+### Security
+
+- HSTS and `Cross-Origin-Opener-Policy` on every app; `sw.js` is served uncached
+- **Fixed:** a project file whose name contained characters such as "–" crashed its download. The header now uses an ASCII fallback plus the exact UTF-8 name.
+- **Review:**
+  - every server action resolves the actor and calls a domain policy
+  - every file route checks authorization first
+  - the one raw SQL call uses a constant
+  - no `dangerouslySetInnerHTML`
+  - sign-in redirects are same-site only
+- **Dependencies:** patched `effect` (high); accepted test-only advisories (D-063)
+
+### Verified
+
+- **Production builds of all three apps:**
+  - the service worker is active; the manifest is valid
+  - the offline page is served with the server stopped
+  - the 404 page works
+  - TG Management serves its PWA files to signed-out visitors and still redirects its pages to sign-in
+- **Restore drill:** PASS in 1.5 s. An empty database fails every check.
+- **Checks:** 114 tests pass, along with lint, the boundary check, typecheck and Prettier; 375 px checks of the new pages.
+
+### Open (needs you)
+
+- **Services:** database host, Vercel, R2, email, worker host, error tracking (D-065)
+- **Reminders before launch** (D-064)
+- **After deploy:** Android install test, Lighthouse, production restore drill
+
 ## Checkpoint 6 follow-up: two-person rule (2026-12-09)
 
 - **D-056 resolved:** an admin can no longer verify or reject a transaction they recorded; a second admin must decide. The domain enforces it (`SELF_DECISION`), and the UI shows a note instead of the buttons.

@@ -1,0 +1,37 @@
+name: Migrate database
+
+# Run by hand before promoting a deployment that needs a new migration (infra/DEPLOY.md).
+# Each GitHub environment (staging, production) holds its own MIGRATION_DATABASE_URL secret:
+# the schema owner's connection string. The apps' runtime users can't run DDL.
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Which database to migrate
+        type: choice
+        options: [staging, production]
+        required: true
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ${{ inputs.environment }}
+    concurrency: migrate-${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:generate
+      - name: Show pending migrations
+        run: pnpm --filter @techverse/platform-db exec prisma migrate status || true
+        env:
+          DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
+      - name: Apply migrations
+        run: pnpm db:deploy
+        env:
+          DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}

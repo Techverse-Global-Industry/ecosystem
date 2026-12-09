@@ -51,6 +51,11 @@ export default tseslint.config(
     },
   },
   {
+    // Service workers run in their own global scope (self, caches, clients).
+    files: ["apps/*/public/sw.js"],
+    languageOptions: { globals: { ...globals.serviceworker } },
+  },
+  {
     files: ["apps/{techverse,housing,management}/**/*.{ts,tsx}"],
     languageOptions: { globals: { ...globals.browser } },
   },

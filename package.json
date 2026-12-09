@@ -20,7 +20,8 @@
     "db:deploy": "pnpm --filter @techverse/platform-db migrate:deploy",
     "db:seed": "pnpm --filter @techverse/platform-db seed",
     "db:local": "pnpm --filter @techverse/testing db:local",
-    "db:erd": "pnpm --filter @techverse/platform-db erd"
+    "db:erd": "pnpm --filter @techverse/platform-db erd",
+    "db:restore-drill": "pnpm --filter @techverse/testing restore:drill"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",
@@ -40,6 +41,9 @@
       "@embedded-postgres/linux-x64",
       "sharp",
       "unrs-resolver"
-    ]
+    ],
+    "overrides": {
+      "effect@<3.22.1": "^3.22.1"
+    }
   }
 }

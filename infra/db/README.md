@@ -27,4 +27,4 @@ Use separate databases (or Neon branches) for dev, staging and prod. Never point
 
 ## Backups
 
-Point-in-time recovery is required in prod, and a **restore must be tested** before launch (Checkpoint 7).
+Point-in-time recovery is required in prod. Restore procedure, verification script and drill log: `infra/RUNBOOK.md`.

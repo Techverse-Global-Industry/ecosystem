@@ -18,6 +18,48 @@
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["--filter", "@techverse/app-management", "dev"],
       "port": 3002
+    },
+    {
+      "name": "housing-prod",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@techverse/app-housing",
+        "exec",
+        "next",
+        "start",
+        "--port",
+        "3101"
+      ],
+      "port": 3101
+    },
+    {
+      "name": "techverse-prod",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@techverse/app-techverse",
+        "exec",
+        "next",
+        "start",
+        "--port",
+        "3100"
+      ],
+      "port": 3100
+    },
+    {
+      "name": "management-prod",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@techverse/app-management",
+        "exec",
+        "next",
+        "start",
+        "--port",
+        "3102"
+      ],
+      "port": 3102
     }
   ]
 }

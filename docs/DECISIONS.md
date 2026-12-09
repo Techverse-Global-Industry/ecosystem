@@ -163,9 +163,9 @@ No email provider is chosen yet. Reset requests create a `platform.Notification`
 
 Many users in Benin are phone-first. Better Auth's phone-number plugin can add SMS or WhatsApp sign-in once an SMS provider is chosen (Phase 2). Email verification is **not** required yet: there's no provider to send it.
 
-### D-031 IP rate limiting is per server instance ⚑
+### D-031 IP rate limiting is shared through the database (resolved in Checkpoint 7)
 
-Better Auth's limiter (10 sign-ins per minute per IP, plus stricter limits on sign-up and reset) uses memory, so on Vercel each instance counts separately. The per-account lockout is stored in the database and is global. For production, move the limiter to shared storage (database or Redis); decide in Checkpoint 7.
+Better Auth's limiter (10 sign-ins per minute per IP, plus stricter limits on sign-up and reset) uses memory, so on Vercel each instance counts separately. The per-account lockout is stored in the database and is global. **Resolved in Checkpoint 7:** the counters moved to `identity.RateLimit` in Postgres (Better Auth `storage: "database"`), so every instance shares them. No Redis, so no new paid service. A test signs in from one IP across two separate auth instances, and the 11th attempt is refused.
 
 ### D-032 Separation of duties for verification (resolved by D-056)
 
@@ -308,3 +308,36 @@ A verified record is never edited (spec §14, §21). "Request correction" create
 ### D-059 Planning moves
 
 Any open task can move to any status (spec §27 lists statuses, not a strict order). Completed or cancelled tasks can only be reopened to Backlog. Tasks can be assigned only to TG Management admins. Every move and assignment is audited.
+
+### D-060 Error monitoring: structured logs now, a tracking service when approved ⚑
+
+Spec §42 requires error monitoring and logging. Each app's `instrumentation.ts` writes every server error as one JSON line with the app, route, path (no query string, headers or cookies, which can hold tokens) and the digest. The error page shows the same digest as a reference the user can quote. The worker logs the same way. Vercel and the worker host keep these logs, and alerts can be set on `"level":"error"`.
+
+**Not done (needs your OK):** an error-tracking service such as Sentry. It's a third-party account, so it falls under "ask before adding paid services". Wiring it in is small: forward from `onRequestError` and the worker's `log`.
+
+### D-061 Hosting region: Frankfurt
+
+The Vercel functions (`fra1`) and the database (`eu-central-1`) should sit together, because every page makes several database round-trips. Frankfurt and Paris are the closest well-supported regions to Benin. Static assets come from Vercel's global CDN anyway. This can change if your database host or plan suggests another region.
+
+### D-062 The service worker never caches pages or private files
+
+The installable shell (spec §3) caches only build assets, fonts, icons and brand images, which are versioned or stable. Pages always come from the network, and the offline page shows when there is none. Pages, API responses, receipts, evidence, downloads and video are never cached: they can hold tenant, payment or ledger data, and a shared phone must not show them offline. The service worker registers only in production builds.
+
+### D-063 Dependency audit: accepted findings
+
+`pnpm audit --prod` lists 5 advisories, all in test tooling pulled in through Better Auth's optional peer dependencies: `vitest` / `@vitest/mocker` (moderate) and `tinypool` (critical). These run only when tests run and are never part of an app bundle or the worker. Fixing them needs Vitest 4, which is a separate upgrade. The Prisma CLI's `effect` (high, ReDoS) is pinned to a patched version via `pnpm.overrides`. Dependabot now opens weekly update PRs (spec §33).
+
+### D-064 "Reminders can be scheduled" vs Phase 2 ⚑
+
+Spec §42 lists "reminders can be scheduled" as a launch criterion. The master prompt and spec §41 put the SMS rent-reminder schedule (10/5/3 days, due date, overdue) in Phase 2, after an SMS provider is chosen. Today `apps/worker/jobs/rent-reminders.ts` is a stub.
+
+**Option:** before launch, build the scheduled job now, using the in-app or logged channel. Every reminder would be logged per spec §16, with SMS added when the provider is approved. **Your call.**
+
+### D-065 Production blockers that need a service
+
+Two Phase 1 features depend on services not yet approved:
+
+- **Uploads in production (D-036):** the local-disk storage driver can't run on Vercel, whose disk is temporary.
+- **Password-reset emails (D-029):** they're logged, not sent.
+
+Both are listed in `infra/DEPLOY.md` under "Before the first deploy".

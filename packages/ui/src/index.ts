@@ -58,3 +58,4 @@ export {
   type AuthResult,
   type EnrolmentData,
 } from "./auth/forms.tsx";
+export { ServiceWorkerRegistration } from "./pwa/service-worker.tsx";

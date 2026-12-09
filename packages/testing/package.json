@@ -11,7 +11,8 @@
   "scripts": {
     "db:local": "tsx scripts/local-db.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --passWithNoTests",
+    "restore:drill": "tsx scripts/restore-drill.ts"
   },
   "dependencies": {
     "@techverse/platform-auth": "workspace:*",

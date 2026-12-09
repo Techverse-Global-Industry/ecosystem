@@ -334,3 +334,36 @@ describe("two-factor authentication for admins", () => {
     expect(outcomes.at(-1)).toBe("SUCCESS");
   });
 });
+
+describe("shared rate limiting (D-031)", () => {
+  it("sign-in attempts from one IP are counted across server instances", async () => {
+    // Two instances = two serverless functions; both read and write the same Postgres counters.
+    const instance = () =>
+      createAppAuth({
+        app: "TECHVERSE",
+        db,
+        secret: "test-secret-".padEnd(48, "x"),
+        baseURL: ORIGIN.TECHVERSE,
+      });
+    const servers = [instance(), instance()];
+    const octet = () => Math.floor(Math.random() * 250) + 1;
+    const ip = `10.${octet()}.${octet()}.${octet()}`;
+    const attempt = (n: number) =>
+      servers[n % 2]!.handler(
+        new Request(`${ORIGIN.TECHVERSE}/api/auth/sign-in/email`, {
+          method: "POST",
+          headers: {
+            origin: ORIGIN.TECHVERSE,
+            "content-type": "application/json",
+            "x-forwarded-for": ip,
+          },
+          body: JSON.stringify({ email: uniqueEmail(), password: "not-the-password" }),
+        }),
+      );
+    const statuses: number[] = [];
+    for (let i = 0; i < 12; i++) statuses.push((await attempt(i)).status);
+    expect(statuses.slice(0, 10)).not.toContain(429); // 10 per minute per IP (spread over both)
+    expect(statuses.slice(10)).toEqual([429, 429]);
+    expect(await db.rateLimit.count({ where: { key: { contains: ip } } })).toBe(1);
+  });
+});
