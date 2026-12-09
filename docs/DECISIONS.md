@@ -139,3 +139,42 @@ Apps use relative imports. dependency-cruiser cannot resolve per-app path aliase
 ### D-027 `tailwind-merge` in `cn()`
 
 Callers can override a component's default classes (for example, padding on an icon button) predictably.
+
+## Auth & permissions (Checkpoint 3, 2026-12-09)
+
+### D-028 Better Auth 1.7, mapped onto our identity schema
+
+Better Auth (the master prompt's first choice) owns the security-critical mechanics: sessions, signed cookies, password-reset tokens, TOTP and backup codes. We configure it, we don't fork it.
+
+- **Identity tables match Better Auth's model.** New: `Account` (credentials), `Verification` (reset tokens) and `TwoFactor`. `User.name` maps to `displayName`. IDs stay UUIDs.
+- **Passwords are argon2id** (OWASP parameters) instead of Better Auth's default scrypt (spec §31).
+- **A session never travels between apps.** Each app has its own Better Auth instance and cookie prefix (`tv`, `tgh`, `tgm`). Every session row is stamped with the app that created it, and `getActor` treats a session from another app as public.
+- **Membership gate.** TG Management refuses to create a session for anyone without an active `MANAGEMENT_ADMIN` membership. The refusal happens both before sign-in and in the session-creation hook. A wrong password still gets the generic "incorrect" message, so membership is never revealed.
+- **Roles are read from the database on every request**, so revoking a role takes effect immediately.
+- **2FA.** Admins without 2FA can sign in, but every policy refuses them and the pages send them to mandatory enrolment. With 2FA on, Better Auth creates no session until the TOTP or backup-code step, so `twoFactorVerified` comes from the user's enabled second factor.
+- **Lockout and logging.** 5 failed passwords lock the account for 15 minutes. Every attempt is written to `LoginActivity`, including unknown emails, lockouts, no-access refusals and 2FA failures.
+- **Migration** `auth_better_auth` copies existing password hashes into `Account` before dropping the old columns.
+
+### D-029 Password reset emails are logged, not sent ⚑
+
+No email provider is chosen yet. Reset requests create a `platform.Notification` (EMAIL, SCHEDULED) but no email is sent. **Choosing an email provider is a paid-service decision for you.** Until then, reset works only through the logged link in development.
+
+### D-030 Email + password only for now ⚑
+
+Many users in Benin are phone-first. Better Auth's phone-number plugin can add SMS or WhatsApp sign-in once an SMS provider is chosen (Phase 2). Email verification is **not** required yet: there's no provider to send it.
+
+### D-031 IP rate limiting is per server instance ⚑
+
+Better Auth's limiter (10 sign-ins per minute per IP, plus stricter limits on sign-up and reset) uses memory, so on Vercel each instance counts separately. The per-account lockout is stored in the database and is global. For production, move the limiter to shared storage (database or Redis); decide in Checkpoint 7.
+
+### D-032 Separation of duties for verification ⚑
+
+The spec says all six admins have equal power and doesn't say whether an admin may verify a transaction they entered themselves. Right now they can (it's audited). **Should we block self-verification?**
+
+### D-033 Turbo task ordering
+
+`typecheck` and `build` no longer wait on dependencies (`^`). Workspace packages ship TypeScript source with no build step, and `platform/auth`'s tests use `testing`, which uses `platform/auth` (a dev-only cycle).
+
+### D-034 Housing sign-up stays open
+
+TG Housing allows self-registration because QR onboarding (Checkpoint 5) starts with creating an account. A new account has **no** role until a housing admin verifies it and links a tenancy (spec §13). TG Management sign-up is disabled.

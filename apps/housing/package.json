@@ -17,7 +17,12 @@
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "lucide-react": "^1.89.0",
-    "motion": "^12.43.0"
+    "motion": "^12.43.0",
+    "@techverse/platform-db": "workspace:*",
+    "better-auth": "1.7.30",
+    "qrcode": "^1.5.4",
+    "zod": "^4.1.0",
+    "server-only": "^0.0.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.0",
@@ -26,6 +31,7 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "tailwindcss": "^4.3.0",
-    "typescript": "~5.9.3"
+    "typescript": "~5.9.3",
+    "@types/qrcode": "^1.5.5"
   }
 }

@@ -4,3 +4,4 @@
  */
 export { recordIncomingPayment, incomingPaymentsConsumer } from "./service.ts";
 export { TRANSACTION_TRANSITIONS, BUSINESS_FOR_SOURCE, CATEGORY_FOR_KIND } from "./model.ts";
+export * as policies from "./policies.ts";

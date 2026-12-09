@@ -11,11 +11,16 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests"
   },
-  "dependencies": {},
+  "dependencies": {
+    "@node-rs/argon2": "^2.0.2",
+    "@techverse/platform-db": "workspace:*",
+    "better-auth": "1.7.30"
+  },
   "devDependencies": {
     "@techverse/config": "workspace:*",
     "@types/node": "^22.0.0",
     "vitest": "^3.2.0",
-    "typescript": "~5.9.3"
+    "typescript": "~5.9.3",
+    "@techverse/testing": "workspace:*"
   }
 }

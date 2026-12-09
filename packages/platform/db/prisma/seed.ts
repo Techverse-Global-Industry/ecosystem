@@ -28,7 +28,8 @@ async function main() {
     console.log("Database already seeded — nothing to do.");
     return;
   }
-  const passwordHash = await hash(password!);
+  // Same argon2id parameters as @techverse/platform-auth (seed can't import it: auth depends on db).
+  const passwordHash = await hash(password!, { memoryCost: 19456, timeCost: 2, parallelism: 1 });
 
   async function person(
     email: string,
@@ -36,16 +37,25 @@ async function main() {
     roles: [AppKey, AppRole][],
     phone?: string,
   ) {
-    return db.user.create({
+    const user = await db.user.create({
       data: {
         email,
         phone,
         displayName,
-        passwordHash,
-        emailVerifiedAt: new Date(),
+        emailVerified: true,
         memberships: { create: roles.map(([app, role]) => ({ app, role })) },
       },
     });
+    // Better Auth credential account (password lives here, never on the user row).
+    await db.account.create({
+      data: {
+        userId: user.id,
+        accountId: user.id,
+        providerId: "credential",
+        password: passwordHash,
+      },
+    });
+    return user;
   }
 
   // ---------------------------------------------------------------- people

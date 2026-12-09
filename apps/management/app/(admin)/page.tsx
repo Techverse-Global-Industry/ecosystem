@@ -1,11 +1,30 @@
-/** Checkpoint 1 placeholder. The real screens arrive with the design system (Checkpoint 2+). */
-export default function Page() {
+import type { Metadata } from "next";
+import { Badge } from "@techverse/ui";
+import { Brand } from "../../components/brand.tsx";
+import { SignOutButton } from "../../components/auth/sign-out-button.tsx";
+import { requirePageRole } from "../../server/guard.ts";
+
+export const metadata: Metadata = { title: "Overview" };
+
+/** Checkpoint 3: guarded entry. The full dashboard (see /design) is wired to data in Checkpoint 6. */
+export default async function Page() {
+  const actor = await requirePageRole(["MANAGEMENT_ADMIN"], "/");
   return (
-    <main className="min-h-dvh grid place-items-center p-8">
-      <div className="text-center">
-        <h1 className="text-2xl font-semibold">TG Management</h1>
-        <p className="mt-2 opacity-70">Foundation scaffold — UI arrives in Checkpoint 2.</p>
-      </div>
+    <main className="mx-auto max-w-3xl px-5 py-10">
+      <header className="flex items-center justify-between gap-4">
+        <Brand />
+        <SignOutButton />
+      </header>
+      <section className="mt-12">
+        <div className="flex gap-2">
+          <Badge tone="accent">management admin</Badge>
+          <Badge tone="success">2FA</Badge>
+        </div>
+        <h1 className="mt-3 text-display-sm font-semibold tracking-tight">Hello, {actor.label}</h1>
+        <p className="mt-2 text-text-muted">
+          You’re one of six equal admins. Every action you take is recorded under your name.
+        </p>
+      </section>
     </main>
   );
 }

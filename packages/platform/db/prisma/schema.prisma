@@ -68,34 +68,36 @@ enum LoginOutcome {
   TWO_FACTOR_REQUIRED
   TWO_FACTOR_FAILED
   RATE_LIMITED
+  NO_ACCESS          /// valid credentials, but no membership in this app
 
   @@schema("identity")
 }
 
+/// One identity per person (Better Auth "user"; `name` is mapped to displayName).
 model User {
-  id              String     @id @default(uuid()) @db.Uuid
-  email           String?    @unique
-  phone           String?    @unique
-  displayName     String
-  passwordHash    String?    /// argon2id; never plaintext
-  status          UserStatus @default(ACTIVE)
-  failedLogins    Int        @default(0)
-  lockedUntil     DateTime?
-  twoFactorSecret String?    /// encrypted TOTP secret; required for admin roles
-  twoFactorEnabledAt DateTime?
-  emailVerifiedAt DateTime?
-  createdAt       DateTime   @default(now())
-  updatedAt       DateTime   @updatedAt
+  id               String     @id @default(uuid()) @db.Uuid
+  email            String     @unique
+  emailVerified    Boolean    @default(false)
+  phone            String?    @unique
+  displayName      String
+  image            String?
+  status           UserStatus @default(ACTIVE)
+  failedLogins     Int        @default(0)
+  lockedUntil      DateTime?
+  twoFactorEnabled Boolean    @default(false) /// required for HOUSING_ADMIN and MANAGEMENT_ADMIN
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
 
-  memberships RoleMembership[]
-  sessions    Session[]
+  memberships  RoleMembership[]
+  sessions     Session[]
+  accounts     Account[]
+  twoFactors   TwoFactor[]
+  logins       LoginActivity[]
   tenant       Tenant?
   eventCreator EventCreator?
   adminProfile AdminProfile?
   orders       Order[]
   entitlements Entitlement[]
-  logins      LoginActivity[]
-  resetTokens PasswordResetToken[]
 
   @@schema("identity")
 }
@@ -117,18 +119,18 @@ model RoleMembership {
   @@schema("identity")
 }
 
-/// One session per subdomain: `app` pins the session cookie to one app.
+/// One session per subdomain: `app` pins the session to the app that created it.
+/// Better Auth stores the session token; the cookie value is signed.
 model Session {
-  id         String   @id @default(uuid()) @db.Uuid
-  userId     String   @db.Uuid
-  app        AppKey
-  tokenHash  String   @unique
-  expiresAt  DateTime
-  twoFactorVerified Boolean @default(false)
-  ipAddress  String?
-  userAgent  String?
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  app       AppKey
+  token     String   @unique
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -136,10 +138,63 @@ model Session {
   @@schema("identity")
 }
 
+/// Credentials (Better Auth "account"). Passwords are argon2id hashes, never plaintext.
+model Account {
+  id                    String    @id @default(uuid()) @db.Uuid
+  userId                String    @db.Uuid
+  accountId             String
+  providerId            String    /// "credential" for email + password
+  password              String?
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+  @@schema("identity")
+}
+
+/// Short-lived tokens (password reset, email verification).
+model Verification {
+  id         String   @id @default(uuid()) @db.Uuid
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@schema("identity")
+}
+
+/// TOTP secret + backup codes (encrypted by Better Auth).
+model TwoFactor {
+  id                      String    @id @default(uuid()) @db.Uuid
+  userId                  String    @db.Uuid
+  secret                  String
+  backupCodes             String
+  verified                Boolean   @default(true)
+  failedVerificationCount Int       @default(0)
+  lockedUntil             DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([secret])
+  @@schema("identity")
+}
+
 model LoginActivity {
   id         String       @id @default(uuid()) @db.Uuid
   userId     String?      @db.Uuid
-  identifier String       /// email/phone attempted (kept for failed logins too)
+  identifier String       /// email attempted (kept for failed logins too)
   app        AppKey
   outcome    LoginOutcome
   ipAddress  String?
@@ -150,19 +205,6 @@ model LoginActivity {
 
   @@index([userId, createdAt])
   @@index([identifier, createdAt])
-  @@schema("identity")
-}
-
-model PasswordResetToken {
-  id        String    @id @default(uuid()) @db.Uuid
-  userId    String    @db.Uuid
-  tokenHash String    @unique
-  expiresAt DateTime
-  usedAt    DateTime?
-  createdAt DateTime  @default(now())
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
   @@schema("identity")
 }
 

@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { ComponentGallery } from "@techverse/ui";
 import { ManagementDemo } from "../../components/design/management-demo";
 
 export const metadata: Metadata = { title: "Design system" };
 
 export default function DesignPage() {
+  // Internal app: the sample-data showcase is for development only.
+  if (process.env.NODE_ENV === "production" && process.env.SHOW_DESIGN !== "1") notFound();
   return (
     <main className="mx-auto max-w-[1600px] space-y-16 px-3 py-6 sm:px-6 sm:py-10">
       <header className="max-w-2xl">

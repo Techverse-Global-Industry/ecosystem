@@ -11,3 +11,4 @@ export {
   type SubmitManualRentPaymentInput,
   type EvidenceUpload,
 } from "./model.ts";
+export * as policies from "./policies.ts";

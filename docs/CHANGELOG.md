@@ -1,5 +1,51 @@
 # Changelog
 
+## Checkpoint 3: Auth & permissions (2026-12-09)
+
+### Added
+
+- **`platform/auth`**: Better Auth 1.7 on our identity schema (D-028), with:
+  - argon2id passwords
+  - per-app sessions and cookies
+  - a membership gate for TG Management
+  - lockout after 5 failures
+  - a login activity log
+  - TOTP 2FA with backup codes
+  - password reset
+  - `getActor()` and the `actsAs`, `ensure` and `requireRole` helpers
+- **Migration `auth_better_auth`**: adds `Account`, `Verification` and `TwoFactor`, moves existing password hashes into `Account`, and grants the app roles access to the new tables.
+- **Domain policies** for all six domains (catalog, events, property, tenancy, ledger, ops), exposed as `policies` from each package's `index.ts`.
+- **Every-role authorization tests.** Each action runs against 14 actors: public, two customers, a content admin, two tenants, a not-yet-verified onboarding user, two event creators, housing and management admins with and without 2FA, and the worker. Each test asserts the exact allow-list. A deliberate break (ignoring 2FA in the ledger) made them fail.
+- **Pages in all three apps:**
+  - sign-in, 2FA code, forgot and reset password
+  - 2FA enrolment (QR, manual key, backup codes)
+  - no-access page and post-sign-in routing by role
+  - guarded landing pages for each role: TechVerse `/account`; Housing `/tenant`, `/admin`, `/creator`, `/welcome`; Management `/`
+  - TechVerse `/sign-up`, which creates a customer
+- **`proxy.ts` per app.** It only checks that a session cookie exists; pages and domain policies make the real decisions.
+- **Env templates** in `infra/env/`; each app validates its environment at startup.
+
+### Verified
+
+- **Tests:** 68 pass in total. Highlights:
+  - **Auth integration (16, real Postgres):** sign-up roles, Management sign-up disabled, tenant refused by Management with no session created.
+  - **Session isolation:** a TechVerse session is useless on Housing; revoked roles and disabled accounts take effect immediately.
+  - **Lockout:** locks after 5 failures, and a success resets the counter.
+  - **2FA:** the full enrol → sign-in → code flow, with no session before the code.
+  - **Policies:** every role, in every domain.
+- **Browser, end to end:**
+  - Management: a tenant is refused; an admin is forced into 2FA setup, enrols, signs out, and signs back in through the code step.
+  - Housing: a tenant who asks for `/admin` lands on "no access", and `/tenant` opens.
+  - TechVerse: sign-up creates a customer.
+- **Database after the browser runs:** sessions are stamped with the correct app, and every attempt is in `LoginActivity`.
+- **Other checks:** lint, boundaries, typecheck (20 packages) and format pass, and all three apps build.
+
+### Known gaps
+
+- Confirming the code during 2FA enrolment is also logged as a sign-in `SUCCESS`. It's harmless noise to refine later.
+- Reset emails are not sent yet (D-029), and the IP rate limit is per instance (D-031).
+- Playwright E2E and multi-account browser tests in CI come with Checkpoint 7. The flows above were checked by hand in the browser.
+
 ## Checkpoint 2: Design system (2026-12-09)
 
 ### Added
