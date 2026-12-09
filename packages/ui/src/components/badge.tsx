@@ -62,6 +62,10 @@ const STATUS_TONES: Record<string, Tone> = {
   REJECTED: "danger",
   CANCELLED: "neutral",
   FAILED: "danger",
+  // notifications
+  SCHEDULED: "info",
+  SENT: "success",
+  DELIVERED: "success",
   ADJUSTED: "info",
   // availability
   AVAILABLE: "success",

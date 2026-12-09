@@ -262,7 +262,7 @@ Scanning a QR code identifies the unit. The person creates an account and sends 
 
 ### D-050 Rent due dates ⚑
 
-Tenancies have a due day (1–28). When a payment is verified, the next due date moves to the first due day after the end of the paid period. Partial payments and arrears balances aren't modelled yet. **Confirm whether rent is always paid by full month.** Overdue tenancies are flagged in admin; reminders are Phase 2.
+Tenancies have a due day (1–28). When a payment is verified, the next due date moves to the first due day after the end of the paid period. Partial payments and arrears balances aren't modelled yet. **Confirm whether rent is always paid by full month.** Overdue tenancies are flagged in admin; reminders run from the next due date (D-064).
 
 ### D-051 Event approval publishes in one step
 
@@ -327,11 +327,24 @@ The installable shell (spec §3) caches only build assets, fonts, icons and bran
 
 `pnpm audit --prod` lists 5 advisories, all in test tooling pulled in through Better Auth's optional peer dependencies: `vitest` / `@vitest/mocker` (moderate) and `tinypool` (critical). These run only when tests run and are never part of an app bundle or the worker. Fixing them needs Vitest 4, which is a separate upgrade. The Prisma CLI's `effect` (high, ReDoS) is pinned to a patched version via `pnpm.overrides`. Dependabot now opens weekly update PRs (spec §33).
 
-### D-064 "Reminders can be scheduled" vs Phase 2 ⚑
+### D-064 Rent reminders are scheduled now; SMS joins later (resolved 2026-12-09)
 
-Spec §42 lists "reminders can be scheduled" as a launch criterion. The master prompt and spec §41 put the SMS rent-reminder schedule (10/5/3 days, due date, overdue) in Phase 2, after an SMS provider is chosen. Today `apps/worker/jobs/rent-reminders.ts` is a stub.
+**Decision (yours, 2026-12-09):** build the reminders before launch, so spec §42's "reminders can be scheduled" is met.
 
-**Option:** before launch, build the scheduled job now, using the in-app or logged channel. Every reminder would be logged per spec §16, with SMS added when the provider is approved. **Your call.**
+- **Schedule (spec §16):**
+  - 10, 5 and 3 days before the due date
+  - on the due date
+  - **once** when overdue, the day after
+- **Who runs it:** a worker job (`rent-reminders`) runs every hour (`RENT_REMINDERS_MS`). The rules live in `domain-tenancy` (`sendDueRentReminders`).
+- **Assumptions (flag if wrong):**
+  - **Only one reminder when overdue.** The spec says "overdue notification" (singular), so no repeats.
+  - **Missed days send only the latest reminder.** If the job misses a day (worker down), the tenant gets the stage that applies today, not a burst of old ones.
+  - **Pending payments pause reminders.** No reminders while a payment is awaiting verification. If that payment is rejected, they resume.
+  - **Daytime only.** Nothing goes out before 08:00 Benin time, so a future SMS never arrives at night.
+- **Never twice:** the notification log's unique key (type, tenancy, channel, the stage's day) means a re-run or a second worker never sends a reminder twice (tested, including two runs at once).
+- **Channel:**
+  - **Today:** in-app. It's shown on the tenant dashboard, and housing admins see the log (recipient, stage, channel, time, result) on the Tenants page.
+  - **SMS later:** `sendDueRentReminders` already takes a channel list. When a provider is approved, add `"SMS"`, which creates a scheduled entry addressed to the tenant's phone, plus a sender that delivers through the `NotificationChannelAdapter` and records the result.
 
 ### D-065 Production blockers that need a service
 

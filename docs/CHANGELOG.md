@@ -1,5 +1,20 @@
 # Changelog
 
+## Rent reminders (2026-12-09)
+
+- **D-064 resolved:** spec §42's "reminders can be scheduled" is now met.
+- **Schedule:** the worker sends in-app rent reminders 10, 5 and 3 days before the due date, on the due date, and once when overdue. It runs every hour, in Benin time, from 08:00.
+- **Rules:**
+  - each stage is sent once per due date, even with two workers
+  - reminders pause while a payment is pending verification
+  - after a missed day, only the current stage is sent
+- **Where they show:** on the tenant dashboard, and in a reminder log on the housing admin Tenants page (stage, channel, time, result).
+- **Tests:** 3 schedule tests and 6 end-to-end tests. 123 tests pass in total.
+- **Checked in the browser:**
+  - running the job for 22 December sent Mawuli Kpadonou's 10-day reminder once; a second run sent nothing
+  - the admin log shows it, and the page fits 375 px
+- **Note for deploys:** after this release's migration (`shared_rate_limit`), running servers must restart, because sign-in checks the database schema at startup. The normal order (migrate, then deploy) handles this.
+
 ## Checkpoint 7: PWA, hardening and launch readiness (2026-12-09)
 
 ### Added

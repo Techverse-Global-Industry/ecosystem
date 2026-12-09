@@ -5,6 +5,7 @@
 import { createDb } from "@techverse/platform-db";
 import { deliverOutbox } from "./jobs/deliver-outbox.ts";
 import { housingSnapshot } from "./jobs/housing-snapshot.ts";
+import { rentReminders } from "./jobs/rent-reminders.ts";
 
 const url = process.env.WORKER_DATABASE_URL || process.env.DATABASE_URL;
 if (!url) throw new Error("WORKER_DATABASE_URL (or DATABASE_URL) is required");
@@ -28,11 +29,19 @@ process.on("SIGTERM", () => (stopping = true));
 
 const SNAPSHOT_EVERY_MS = Number(process.env.HOUSING_SNAPSHOT_MS ?? 15 * 60_000);
 let lastSnapshot = 0;
+const REMINDERS_EVERY_MS = Number(process.env.RENT_REMINDERS_MS ?? 60 * 60_000);
+let lastReminders = 0;
 
 while (!stopping) {
   if (Date.now() - lastSnapshot > SNAPSHOT_EVERY_MS) {
     lastSnapshot = Date.now();
     await housingSnapshot(db).catch((e) => log("error", "housing snapshot failed", errorFields(e)));
+  }
+  if (Date.now() - lastReminders > REMINDERS_EVERY_MS) {
+    lastReminders = Date.now();
+    await rentReminders(db)
+      .then((r) => r.sent > 0 && log("info", "rent reminders sent", { ...r }))
+      .catch((e) => log("error", "rent reminders failed", errorFields(e)));
   }
   // A failing pass (e.g. the database is briefly unreachable) is logged and retried next tick.
   try {
