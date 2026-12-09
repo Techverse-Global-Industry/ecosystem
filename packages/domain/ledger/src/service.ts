@@ -8,7 +8,7 @@ import type {
   ReceiptIssuedV1,
 } from "@techverse/platform-contracts";
 import { enqueue, type Consumer } from "@techverse/platform-outbox";
-import { canVerifyTransaction, canViewLedger } from "./policies.ts";
+import { canVerifyTransaction, canViewLedger, isOwnSubmission } from "./policies.ts";
 import { BUSINESS_FOR_SOURCE, CATEGORY_FOR_KIND } from "./model.ts";
 import { getBusinessByCode, getCategoryBySlug } from "./repository.ts";
 
@@ -112,7 +112,7 @@ export const incomingPaymentsConsumer: Consumer = {
 
 export class LedgerError extends Error {
   constructor(
-    readonly code: "NOT_FOUND" | "WRONG_STATE" | "INVALID_INPUT",
+    readonly code: "NOT_FOUND" | "WRONG_STATE" | "INVALID_INPUT" | "SELF_DECISION",
     message: string,
   ) {
     super(message);
@@ -161,6 +161,11 @@ export async function verifyTransaction(db: Db, actor: Actor, transactionId: str
       throw new LedgerError(
         "WRONG_STATE",
         `This transaction is already ${before.status.toLowerCase().replace(/_/g, " ")}.`,
+      );
+    if (isOwnSubmission(actor, before))
+      throw new LedgerError(
+        "SELF_DECISION",
+        "You recorded this transaction, so another admin must verify or reject it.",
       );
     const now = new Date();
     const after = await tx.transaction.update({
@@ -250,6 +255,11 @@ export async function rejectTransaction(
       throw new LedgerError(
         "WRONG_STATE",
         `This transaction is already ${before.status.toLowerCase().replace(/_/g, " ")}.`,
+      );
+    if (isOwnSubmission(actor, before))
+      throw new LedgerError(
+        "SELF_DECISION",
+        "You recorded this transaction, so another admin must verify or reject it.",
       );
     const now = new Date();
     const after = await tx.transaction.update({

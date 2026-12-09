@@ -16,6 +16,7 @@ import {
   listAudit,
   LedgerError,
   recordTransaction,
+  rejectTransaction,
   report,
   reportCsv,
   requestAdjustment,
@@ -111,6 +112,20 @@ describe("manual records (spec §21–§23)", () => {
       "receipt.issued",
     ]);
     expect(full?.verifiedByName).toBe("Afiavi Houngbo");
+  });
+
+  it("two-person rule: the admin who recorded it can't verify or reject it (D-056)", async () => {
+    const t = await recordTransaction(db, a1, base({ party: "Self-check client" }));
+    await expect(verifyTransaction(db, a1, t.id)).rejects.toMatchObject({ code: "SELF_DECISION" });
+    await expect(rejectTransaction(db, a1, t.id, "Changed my mind")).rejects.toMatchObject({
+      code: "SELF_DECISION",
+    });
+    const still = await getTransaction(db, a1, t.id);
+    expect(still?.status).toBe("PENDING_VERIFICATION");
+    expect(still?.audit.map((a) => a.action)).toEqual(["transaction.recorded"]);
+    // A second admin can decide (rejected here so the dashboard totals below stay unchanged).
+    await rejectTransaction(db, a2, t.id, "Duplicate of an earlier entry");
+    expect((await getTransaction(db, a1, t.id))?.verifiedByName).toBe("Afiavi Houngbo");
   });
 
   it("expenses take their direction from the category and get no receipt", async () => {

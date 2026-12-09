@@ -1,5 +1,10 @@
 # Changelog
 
+## Checkpoint 6 follow-up: two-person rule (2026-12-09)
+
+- **D-056 resolved:** an admin can no longer verify or reject a transaction they recorded; a second admin must decide. The domain enforces it (`SELF_DECISION`), and the UI shows a note instead of the buttons.
+- **Tests:** a new end-to-end test covers this. 113 tests pass, along with lint, the boundary check, typecheck and Prettier.
+
 ## Checkpoint 6: TG Management (2026-12-09)
 
 ### Added

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { FileImage, Inbox, ShieldCheck } from "lucide-react";
 import { Badge, EmptyState, StatusBadge } from "@techverse/ui";
-import { listRecentDecisions, listVerificationQueue } from "@techverse/domain-ledger";
+import { listRecentDecisions, listVerificationQueue, policies } from "@techverse/domain-ledger";
 import { DecisionForm } from "../../../components/ledger/decision-form.tsx";
 import { db } from "../../../server/db.ts";
 import { requirePageRole } from "../../../server/guard.ts";
@@ -97,7 +97,10 @@ export default async function VerificationPage() {
                 </div>
               </div>
               <div className="md:w-64">
-                <DecisionForm transactionId={t.id} />
+                <DecisionForm
+                  transactionId={t.id}
+                  ownSubmission={policies.isOwnSubmission(actor, t)}
+                />
               </div>
             </li>
           ))}

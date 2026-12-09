@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, FileImage, FileText, MessageSquare, Receipt } from "lucide-react";
 import { Input, StatusBadge, Textarea, Timeline, cn } from "@techverse/ui";
-import { getTransaction } from "@techverse/domain-ledger";
+import { getTransaction, policies } from "@techverse/domain-ledger";
 import { listComments } from "@techverse/domain-ops";
 import { ActionForm } from "../../../../components/forms/action-form.tsx";
 import { DecisionForm } from "../../../../components/ledger/decision-form.tsx";
@@ -207,7 +207,10 @@ export default async function TransactionPage({ params }: { params: Promise<{ id
                   ? "Recorded in TG Management."
                   : `Submitted in ${SOURCE[t.sourceSystem]}. The payer is told the result.`}
               </p>
-              <DecisionForm transactionId={t.id} />
+              <DecisionForm
+                transactionId={t.id}
+                ownSubmission={policies.isOwnSubmission(actor, t)}
+              />
             </Panel>
           )}
           {t.status === "DRAFT" && (

@@ -4,13 +4,26 @@ import { Check, X } from "lucide-react";
 import { Button, Textarea } from "@techverse/ui";
 import { decideAction, type DecisionState } from "../../server/actions/ledger.ts";
 
-export function DecisionForm({ transactionId }: { transactionId: string }) {
+export function DecisionForm({
+  transactionId,
+  ownSubmission = false,
+}: {
+  transactionId: string;
+  /** Two-person rule (D-056): the admin who recorded it can't decide on it. */
+  ownSubmission?: boolean;
+}) {
   const [state, action, pending] = useActionState<DecisionState, FormData>(decideAction, null);
   const [rejecting, setRejecting] = useState(false);
   if (state?.done)
     return (
       <p role="status" className="text-sm font-medium text-success">
         {state.done === "VERIFIED" ? "Verified." : "Rejected."}
+      </p>
+    );
+  if (ownSubmission)
+    return (
+      <p className="text-sm text-text-muted">
+        You recorded this, so another admin needs to verify or reject it.
       </p>
     );
   return (

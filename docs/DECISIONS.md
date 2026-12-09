@@ -284,9 +284,13 @@ This resolves D-009. Verifying income that was entered directly in TG Management
 
 A verified record is never edited (spec §14, §21). "Request correction" creates a new **pending** record with the corrected amount and a reason, linked through `adjustsId`. When it's verified, the original becomes `ADJUSTED`; its amount never changes. Reports and the dashboard count only `VERIFIED` rows, so only the correction counts. Only one open correction per record is allowed. Drafts and pending records entered in TG Management can be **cancelled** with a reason. Payments from other apps are **rejected** instead, so the payer is told.
 
-### D-056 An admin may verify a record they entered ⚑
+### D-056 Two-person rule for verification (resolved 2026-12-09)
 
-The spec makes the six admins equal and doesn't require a second person. At the moment the admin who records a transaction can also verify it, and both actions are recorded under their name. **Do you want a two-person rule (the submitter can't verify their own record)?** It's a one-line policy change.
+**Decision (yours, 2026-12-09):** the admin who recorded a transaction can't verify **or** reject it. Another admin must decide. The six admins stay equal, with no super admin.
+
+- **Where it's enforced:** in the domain (`policies.isOwnSubmission`, checked inside `verifyTransaction` and `rejectTransaction`), so the server refuses it even if someone bypasses the UI. The error code is `SELF_DECISION`.
+- **In the UI:** on the verification queue and the record page, the submitter sees "another admin needs to verify or reject it" instead of the buttons. They can still cancel their own draft or pending record, with a reason.
+- **Payments from TG Housing and TechVerse:** these are submitted by the tenant or customer, so any admin can decide on them. The exception is when an admin is also the payer: then they can't verify their own payment.
 
 ### D-057 Comments are permanent; setup is deactivate-only
 
