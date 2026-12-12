@@ -9,7 +9,7 @@
 - **Rent (D-050):** tenants pay 1–12 whole months at once; the server sets the period and the amount. One payment awaits verification at a time. Approving an existing tenant can set their next rent date.
 - **Marketplace categories:** content admins add and rename departments and categories (`/admin/categories`).
 - **Your details:** MTN MoMo number and account name on the TechVerse order page and the rent page (`MOMO_NUMBER`, `MOMO_ACCOUNT_NAME`); phone, email, office and 24-hour opening on Contact and in both footers; the real WhatsApp community link; About restructured.
-- **Decisions:** D-012, D-015, D-019, D-023, D-030, D-037, D-040, D-044, D-047, D-050 and D-052 resolved with your answers; D-066 to D-070 added. Still open: the overdue reminder, the naira account, and a French read-through.
+- **Decisions:** D-012, D-015, D-019, D-023, D-030, D-037, D-040, D-044, D-047, D-050 and D-052 resolved with your answers; D-066 to D-070 added. Still open: the naira account and a French read-through. The single overdue reminder is confirmed.
 - **Tests:** 136 pass, including 8 new staff tests (adding, duplicates, roles, 2FA, last admin, set-password link used once then sign-in), 2 Google tests (admins refused), rent-period tests, multi-month payment end to end, and the bootstrap.
 - **Checked in the browser:** TechVerse and TG Housing in French and English on a 375 px phone (no sideways scrolling); adding a person on the TG Management Team page shows the link and the WhatsApp button.
 

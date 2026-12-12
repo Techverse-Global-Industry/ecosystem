@@ -359,7 +359,7 @@ The installable shell (spec §3) caches only build assets, fonts, icons and bran
   - **once** when overdue, the day after
 - **Who runs it:** a worker job (`rent-reminders`) runs every hour (`RENT_REMINDERS_MS`). The rules live in `domain-tenancy` (`sendDueRentReminders`).
 - **Assumptions (flag if wrong):**
-  - **Only one reminder when overdue.** The spec says "overdue notification" (singular), so no repeats.
+  - **Only one reminder when overdue.** The spec says "overdue notification" (singular), so no repeats. Confirmed by you on 2026-12-12.
   - **Missed days send only the latest reminder.** If the job misses a day (worker down), the tenant gets the stage that applies today, not a burst of old ones.
   - **Pending payments pause reminders.** No reminders while a payment is awaiting verification. If that payment is rejected, they resume.
   - **Daytime only.** Nothing goes out before 08:00 Benin time, so a future SMS never arrives at night.
@@ -418,5 +418,5 @@ Both are listed in `infra/DEPLOY.md` under "Before the first deploy".
 
 ### Still open from your answers
 
-- ⚑ **Overdue reminders (D-064):** you wrote reminders should run in the last 10 days: 10, 5 and 3 days before, and on the due day. That's what's built. The spec also asks for an overdue notice; there's one, the day after the due date. Tell me if you'd rather drop it, or repeat it.
+- **Overdue reminders (D-064), answered 2026-12-12:** keep the single overdue notice the day after the due date, alongside the 10, 5 and 3-day and due-day reminders.
 - ⚑ **Naira account (D-037):** needs the bank name and how naira amounts relate to FCFA prices.
