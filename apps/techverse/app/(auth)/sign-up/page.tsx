@@ -2,25 +2,30 @@ import type { Metadata } from "next";
 import { AuthShell } from "@techverse/ui";
 import { Brand } from "../../../components/brand.tsx";
 import { SignUp } from "../../../components/auth/sign-up.tsx";
+import { googleSignIn } from "../../../server/env.ts";
+import { getT } from "../../../i18n/server.ts";
 
-export const metadata: Metadata = { title: "Create account" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).t.auth.signUpTitle };
+}
 
-export default function Page() {
+export default async function Page() {
+  const { t } = await getT();
   return (
     <AuthShell
       brand={<Brand />}
-      title="Create your account"
-      subtitle="Buy learning resources and download them any time."
+      title={t.auth.signUpTitle}
+      subtitle={t.auth.signUpLead}
       footer={
         <>
-          Already have an account?{" "}
+          {t.auth.haveAccount}{" "}
           <a className="text-accent hover:underline" href="/sign-in">
-            Sign in
+            {t.auth.signInLink}
           </a>
         </>
       }
     >
-      <SignUp />
+      <SignUp google={Boolean(googleSignIn)} />
     </AuthShell>
   );
 }

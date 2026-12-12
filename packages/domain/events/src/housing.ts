@@ -1,5 +1,5 @@
 /** TG Housing events: creators draft/submit, housing admins approve/reject/publish. */
-import type { Db } from "@techverse/platform-db";
+import type { Db, Tx } from "@techverse/platform-db";
 import { writeAudit } from "@techverse/platform-audit";
 import { ensure, type Actor } from "@techverse/platform-auth";
 import { enqueue } from "@techverse/platform-outbox";
@@ -9,6 +9,7 @@ import {
   EventError,
   EventInput,
   HIGHLIGHT_DAYS,
+  MAX_EVENT_CREATORS,
   type EventInput as EventInputT,
 } from "./model.ts";
 import {
@@ -271,3 +272,26 @@ export const housingHighlight = (db: Db, now = new Date()) =>
     where: { status: "PUBLISHED", highlightUntil: { gt: now }, startsAt: { gte: now } },
     orderBy: { startsAt: "asc" },
   });
+
+/**
+ * Give a newly added event creator their profile. Runs inside the staff transaction
+ * (domain-staff checks who may add people); enforces the five-creator limit (spec §9, D-016).
+ */
+export async function registerEventCreator(
+  tx: Tx,
+  granted: { userId: string; displayName: string },
+) {
+  const active = await tx.roleMembership.count({
+    where: { app: "HOUSING", role: "EVENT_CREATOR", revokedAt: null },
+  });
+  if (active > MAX_EVENT_CREATORS)
+    throw new EventError(
+      "LIMIT_REACHED",
+      `There are already ${MAX_EVENT_CREATORS} event creators. Remove one first.`,
+    );
+  await tx.eventCreator.upsert({
+    where: { userId: granted.userId },
+    create: { userId: granted.userId, displayName: granted.displayName },
+    update: { isActive: true },
+  });
+}

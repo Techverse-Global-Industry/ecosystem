@@ -1,8 +1,10 @@
 "use client";
 import { ForgotPasswordForm, ResetPasswordForm } from "@techverse/ui";
+import { useT } from "../../i18n/client.ts";
 import { authClient, authMessage } from "../../lib/auth-client.ts";
 
 export function ForgotPassword() {
+  const t = useT().auth;
   return (
     <ForgotPasswordForm
       onSubmit={async (email) => {
@@ -11,7 +13,7 @@ export function ForgotPassword() {
           redirectTo: "/reset-password",
         });
         // Same answer whether or not the email exists.
-        if (error && error.status === 429) return { ok: false, message: authMessage(error) };
+        if (error && error.status === 429) return { ok: false, message: authMessage(error, t) };
         return { ok: true };
       }}
     />
@@ -19,6 +21,7 @@ export function ForgotPassword() {
 }
 
 export function ResetPassword({ token }: { token: string }) {
+  const t = useT().auth;
   return (
     <ResetPasswordForm
       onSubmit={async (newPassword) => {
@@ -26,7 +29,7 @@ export function ResetPassword({ token }: { token: string }) {
         if (error)
           return {
             ok: false,
-            message: "This reset link has expired or was already used. Request a new one.",
+            message: t.linkExpired,
           };
         window.location.assign("/sign-in?reset=1");
         return { ok: true };

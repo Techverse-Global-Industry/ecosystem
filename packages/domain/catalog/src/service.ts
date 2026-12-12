@@ -8,6 +8,7 @@ import type {
   PaymentVerifiedV1,
 } from "@techverse/platform-contracts";
 import { notify } from "@techverse/platform-notifications";
+import { z } from "zod";
 import type { Consumer } from "@techverse/platform-outbox";
 import {
   CatalogError,
@@ -510,3 +511,91 @@ export async function getProjectForAdmin(db: Db, actor: Actor, id: string) {
 }
 
 export const catalogFacets = (db: Db) => facets(db);
+
+// ------------------------------------------------- departments and categories
+
+const TaxonomyName = z.string().trim().min(2, "Enter a name (2–80 characters)").max(80);
+
+/** Departments and categories projects are filed under, with how many projects use each. */
+export async function listTaxonomy(db: Db, actor: Actor) {
+  ensure(canManageCatalog(actor));
+  const [departments, categories] = await Promise.all([
+    db.department.findMany({
+      orderBy: { name: "asc" },
+      include: { _count: { select: { projects: true } } },
+    }),
+    db.projectCategory.findMany({
+      orderBy: { name: "asc" },
+      include: { _count: { select: { projects: true } } },
+    }),
+  ]);
+  return { departments, categories };
+}
+
+/** Create or rename a department. Renaming keeps every project attached; nothing is deleted. */
+export async function saveDepartment(
+  db: Db,
+  actor: Actor,
+  id: string | null,
+  raw: { name: string; faculty?: string | null },
+) {
+  ensure(canManageCatalog(actor));
+  const name = TaxonomyName.parse(raw.name);
+  const faculty = raw.faculty?.trim() ? raw.faculty.trim().slice(0, 120) : null;
+  return db.$transaction(async (tx) => {
+    const clash = await tx.department.findFirst({
+      where: { name: { equals: name, mode: "insensitive" }, ...(id ? { NOT: { id } } : {}) },
+    });
+    if (clash) throw new CatalogError("DUPLICATE", `“${name}” already exists.`);
+    const before = id ? await tx.department.findUnique({ where: { id } }) : null;
+    if (id && !before) throw new CatalogError("NOT_FOUND", "Department not found.");
+    const saved = before
+      ? await tx.department.update({ where: { id: before.id }, data: { name, faculty } })
+      : await tx.department.create({ data: { name, faculty } });
+    await writeAudit(tx, {
+      app: "TECHVERSE",
+      actor,
+      action: before ? "department.updated" : "department.created",
+      targetType: "Department",
+      targetId: saved.id,
+      before: before ?? undefined,
+      after: saved,
+    });
+    return saved;
+  });
+}
+
+/** Create or rename a category. The slug (used in filter links) is fixed when created. */
+export async function saveProjectCategory(
+  db: Db,
+  actor: Actor,
+  id: string | null,
+  raw: { name: string },
+) {
+  ensure(canManageCatalog(actor));
+  const name = TaxonomyName.parse(raw.name);
+  return db.$transaction(async (tx) => {
+    const clash = await tx.projectCategory.findFirst({
+      where: { name: { equals: name, mode: "insensitive" }, ...(id ? { NOT: { id } } : {}) },
+    });
+    if (clash) throw new CatalogError("DUPLICATE", `“${name}” already exists.`);
+    const before = id ? await tx.projectCategory.findUnique({ where: { id } }) : null;
+    if (id && !before) throw new CatalogError("NOT_FOUND", "Category not found.");
+    let slug = before?.slug ?? slugify(name);
+    if (!before && (await tx.projectCategory.findUnique({ where: { slug } })))
+      slug = `${slug}-${Math.random().toString(36).slice(2, 6)}`;
+    const saved = before
+      ? await tx.projectCategory.update({ where: { id: before.id }, data: { name } })
+      : await tx.projectCategory.create({ data: { name, slug } });
+    await writeAudit(tx, {
+      app: "TECHVERSE",
+      actor,
+      action: before ? "category.updated" : "category.created",
+      targetType: "ProjectCategory",
+      targetId: saved.id,
+      before: before ?? undefined,
+      after: saved,
+    });
+    return saved;
+  });
+}

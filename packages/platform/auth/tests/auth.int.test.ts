@@ -367,3 +367,64 @@ describe("shared rate limiting (D-031)", () => {
     expect(await db.rateLimit.count({ where: { key: { contains: ip } } })).toBe(1);
   });
 });
+
+describe("Google sign-in (D-067)", () => {
+  const googleAuth = (app: AppKey) =>
+    createAppAuth({
+      app,
+      db,
+      secret: "test-secret-".padEnd(48, "x"),
+      baseURL: ORIGIN[app],
+      disableRateLimit: true,
+      google: { clientId: "test-client", clientSecret: "test-secret" },
+    });
+  const sessionHook = (a: AppAuth) =>
+    (
+      a.options.databaseHooks!.session!.create!.before as (
+        s: { userId: string },
+        ctx: { path: string; headers?: Headers } | null,
+      ) => Promise<unknown>
+    ).bind(null);
+
+  it("is offered only when configured, and links to an existing account by email", () => {
+    const a = googleAuth("HOUSING");
+    expect(a.options.socialProviders?.google?.clientId).toBe("test-client");
+    expect(a.options.account?.accountLinking?.trustedProviders).toEqual(["google"]);
+    expect(auth.HOUSING.options.socialProviders).toBeUndefined();
+  });
+
+  it("never gives a Google session to someone whose role needs 2FA", async () => {
+    const a = googleAuth("HOUSING");
+    const hook = sessionHook(a);
+    const admin = await db.user.create({
+      data: {
+        email: `g-admin-${randomUUID()}@example.test`,
+        displayName: "G Admin",
+        twoFactorEnabled: true,
+      },
+    });
+    await db.roleMembership.create({
+      data: { userId: admin.id, app: "HOUSING", role: "HOUSING_ADMIN" },
+    });
+    const tenant = await db.user.create({
+      data: { email: `g-tenant-${randomUUID()}@example.test`, displayName: "G Tenant" },
+    });
+    await db.roleMembership.create({ data: { userId: tenant.id, app: "HOUSING", role: "TENANT" } });
+
+    expect(await hook({ userId: admin.id }, { path: "/callback/google" })).toBe(false);
+    expect(await hook({ userId: admin.id }, { path: "/sign-in/social" })).toBe(false);
+    expect(
+      await db.loginActivity.count({
+        where: { userId: admin.id, outcome: "NO_ACCESS", app: "HOUSING" },
+      }),
+    ).toBe(2);
+    // The same admin still gets a session through the password + TOTP path.
+    expect(await hook({ userId: admin.id }, { path: "/two-factor/verify-totp" })).toMatchObject({
+      data: { app: "HOUSING" },
+    });
+    // Tenants and customers can use Google.
+    expect(await hook({ userId: tenant.id }, { path: "/callback/google" })).toMatchObject({
+      data: { app: "HOUSING" },
+    });
+  });
+});

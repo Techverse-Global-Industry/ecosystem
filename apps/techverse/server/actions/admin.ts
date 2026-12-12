@@ -1,7 +1,13 @@
 "use server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { addProjectFile, CatalogError, saveProject } from "@techverse/domain-catalog";
+import {
+  addProjectFile,
+  CatalogError,
+  saveDepartment,
+  saveProject,
+  saveProjectCategory,
+} from "@techverse/domain-catalog";
 import { ForbiddenError } from "@techverse/platform-auth";
 import { checkUpload, newObjectKey, UPLOAD_POLICIES } from "@techverse/platform-storage";
 import { currentActor } from "../auth.ts";
@@ -80,4 +86,48 @@ export async function uploadProjectFileAction(
   }
   revalidatePath(`/admin/projects/${projectId}`);
   return null;
+}
+
+export type TaxonomyState = { error?: string; ok?: string } | null;
+
+function taxonomyError(e: unknown): TaxonomyState {
+  if (e && typeof e === "object" && "issues" in e)
+    return {
+      error: (e as { issues: { message: string }[] }).issues[0]?.message ?? "Check the name.",
+    };
+  if (e instanceof ForbiddenError || e instanceof CatalogError) return { error: e.message };
+  throw e;
+}
+
+export async function saveDepartmentAction(
+  _p: TaxonomyState,
+  form: FormData,
+): Promise<TaxonomyState> {
+  try {
+    await saveDepartment(db, await currentActor(), orNull(str(form, "id")), {
+      name: str(form, "name"),
+      faculty: orNull(str(form, "faculty")),
+    });
+  } catch (e) {
+    return taxonomyError(e);
+  }
+  revalidatePath("/admin/categories");
+  revalidatePath("/projects");
+  return { ok: "Saved." };
+}
+
+export async function saveCategoryAction(
+  _p: TaxonomyState,
+  form: FormData,
+): Promise<TaxonomyState> {
+  try {
+    await saveProjectCategory(db, await currentActor(), orNull(str(form, "id")), {
+      name: str(form, "name"),
+    });
+  } catch (e) {
+    return taxonomyError(e);
+  }
+  revalidatePath("/admin/categories");
+  revalidatePath("/projects");
+  return { ok: "Saved." };
 }

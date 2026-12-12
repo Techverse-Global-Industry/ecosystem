@@ -1,10 +1,11 @@
 import Image from "next/image";
 import { ArrowRight, BadgeCheck, CircleDashed, ClipboardList, MapPin } from "lucide-react";
-import { ButtonLink, HeroMedia, Reveal } from "@techverse/ui";
+import { ButtonLink, HeroMedia, Reveal, fmt } from "@techverse/ui";
 import { areaSummary, searchListings } from "@techverse/domain-property";
 import { housingHighlight, listPublishedHousingEvents } from "@techverse/domain-events";
 import { currentActor } from "../../server/auth.ts";
 import { db } from "../../server/db.ts";
+import { getT } from "../../i18n/server.ts";
 import { dateTime, fcfa } from "../../server/format.ts";
 import { SiteHeader } from "../../components/site/header.tsx";
 import { ListingCard } from "../../components/listings/listing-card.tsx";
@@ -13,7 +14,8 @@ import { EventToast } from "../../components/site/event-toast.tsx";
 export const revalidate = 60;
 
 export default async function Home() {
-  const actor = await currentActor();
+  const [actor, { t, locale }] = await Promise.all([currentActor(), getT()]);
+  const h = t.home;
   const [summary, latest, events, highlight] = await Promise.all([
     areaSummary(db),
     searchListings(db, actor, {}),
@@ -48,20 +50,18 @@ export default async function Home() {
                 .join(" · ") || "Benin"}
             </p>
             <h1 className="mt-4 font-display text-display-lg font-bold tracking-tight text-balance drop-shadow-[0_2px_24px_rgb(0_0_40/0.35)]">
-              Find your place in Benin
+              {h.heroTitle}
             </h1>
-            <p className="mt-4 max-w-md text-lg text-white/85">
-              Verified homes, rooms and land, with video tours you can trust before you visit.
-            </p>
+            <p className="mt-4 max-w-md text-lg text-white/85">{h.heroLead}</p>
           </Reveal>
           <Reveal delay={0.15} className="w-full lg:w-[380px]">
             <div className="rounded-3xl border border-white/20 bg-[rgb(9_9_80/0.38)] p-5 shadow-[0_24px_60px_-20px_rgb(0_0_40/0.6)] backdrop-blur-2xl backdrop-saturate-150">
               <p className="text-2xs font-semibold tracking-[0.2em] text-white/70 uppercase">
-                Choose your area
+                {h.chooseArea}
               </p>
               <p className="mt-3 font-display text-5xl font-bold tabular">{summary.total}</p>
               <p className="text-sm text-white/80">
-                listings across {summary.areas.length} neighbourhoods
+                {fmt(h.listingsAcross, { n: summary.areas.length })}
               </p>
               <ul className="mt-4 grid grid-cols-2 gap-1.5">
                 {summary.areas.slice(0, 6).map((a) => (
@@ -78,15 +78,15 @@ export default async function Home() {
               </ul>
               <dl className="mt-4 grid grid-cols-3 border-t border-white/20 pt-4 text-center">
                 <div>
-                  <dt className="text-2xs tracking-widest text-white/65 uppercase">Verified</dt>
+                  <dt className="text-2xs tracking-widest text-white/65 uppercase">{h.verified}</dt>
                   <dd className="mt-1 font-semibold tabular">{summary.verified}</dd>
                 </div>
                 <div>
-                  <dt className="text-2xs tracking-widest text-white/65 uppercase">Types</dt>
+                  <dt className="text-2xs tracking-widest text-white/65 uppercase">{h.types}</dt>
                   <dd className="mt-1 font-semibold tabular">{summary.types}</dd>
                 </div>
                 <div>
-                  <dt className="text-2xs tracking-widest text-white/65 uppercase">From</dt>
+                  <dt className="text-2xs tracking-widest text-white/65 uppercase">{h.from}</dt>
                   <dd className="mt-1 font-semibold tabular">
                     {summary.fromMonthly ? fcfa(summary.fromMonthly) : "—"}
                   </dd>
@@ -96,13 +96,13 @@ export default async function Home() {
                 href="/listings"
                 className="mt-4 flex h-12 items-center justify-center gap-2 rounded-2xl bg-white text-sm font-semibold text-[#090985] hover:bg-white/90"
               >
-                Browse listings <ArrowRight className="size-4" aria-hidden="true" />
+                {h.browse} <ArrowRight className="size-4" aria-hidden="true" />
               </a>
             </div>
           </Reveal>
         </div>
         <p className="absolute right-3 bottom-2 z-10 text-[10px] text-white/70">
-          Photo: “Vue panoramique quartier Cadjèhoun” by Adoscam,{" "}
+          {h.photoCredit}{" "}
           <a className="underline" href="https://creativecommons.org/licenses/by-sa/4.0">
             CC BY-SA 4.0
           </a>
@@ -113,10 +113,10 @@ export default async function Home() {
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
             <p className="text-xs font-semibold tracking-[0.2em] text-[var(--tg-laterite)] uppercase">
-              Listings
+              {h.listingsEyebrow}
             </p>
             <h2 id="latest" className="mt-2 font-display text-display-sm font-bold tracking-tight">
-              Every home says where it came from
+              {h.listingsTitle}
             </h2>
           </div>
           <ButtonLink
@@ -124,7 +124,7 @@ export default async function Home() {
             variant="secondary"
             iconRight={<ArrowRight className="size-4" />}
           >
-            All listings
+            {h.allListings}
           </ButtonLink>
         </div>
         <ul className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -141,18 +141,18 @@ export default async function Home() {
           {[
             {
               icon: BadgeCheck,
-              title: "Verified",
-              body: "TG Housing has direct access to the property or has confirmed it recently.",
+              title: h.verified,
+              body: h.verifiedBody,
             },
             {
               icon: CircleDashed,
-              title: "Agent listing · unconfirmed",
-              body: "Supplied by an agent we work with. We check availability with them when you ask.",
+              title: h.agentTitle,
+              body: h.agentBody,
             },
             {
               icon: ClipboardList,
-              title: "One request, several homes",
-              body: "Add up to five properties to your request. We confirm each one and get back to you.",
+              title: h.basketTitle,
+              body: h.basketBody,
             },
           ].map(({ icon: Icon, title, body }) => (
             <div key={title} className="rounded-2xl bg-surface p-6">
@@ -168,10 +168,10 @@ export default async function Home() {
         <section aria-labelledby="ev" className="mx-auto max-w-7xl px-5 py-16 sm:px-8">
           <div className="flex items-end justify-between">
             <h2 id="ev" className="font-display text-display-sm font-bold tracking-tight">
-              Events
+              {h.events}
             </h2>
             <a href="/events" className="text-sm font-semibold text-accent hover:underline">
-              All events
+              {h.allEvents}
             </a>
           </div>
           <ul className="mt-6 grid gap-3 md:grid-cols-3">
@@ -182,7 +182,7 @@ export default async function Home() {
                   className="block rounded-2xl border border-border bg-surface p-5 hover:border-border-strong"
                 >
                   <p className="text-xs font-semibold text-[var(--tg-laterite)]">
-                    {dateTime(e.startsAt)}
+                    {dateTime(e.startsAt, locale)}
                   </p>
                   <p className="mt-2 font-display font-bold">{e.title}</p>
                   <p className="mt-1 text-sm text-text-muted">
@@ -197,7 +197,7 @@ export default async function Home() {
       {highlight && (
         <EventToast
           title={highlight.title}
-          when={dateTime(highlight.startsAt)}
+          when={dateTime(highlight.startsAt, locale)}
           where={`${highlight.venue}, ${highlight.city}`}
           href={`/events/${highlight.slug}`}
         />

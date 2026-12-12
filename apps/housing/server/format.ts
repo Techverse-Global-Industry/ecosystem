@@ -1,16 +1,17 @@
-/** Formatting for TG Housing pages (FCFA, Benin time). */
+/** Formatting for TG Housing pages (FCFA, Benin time), in the visitor's language. */
+import { intlLocale, type Locale } from "@techverse/ui";
 export const fcfa = (amount: { toFixed(n: number): string } | number) =>
   `${Number(typeof amount === "number" ? amount : amount.toFixed(2)).toLocaleString("fr-FR")} F`;
 export const period = (p: string) => (p === "month" ? "month" : p === "year" ? "year" : "");
-export const shortDate = (d: Date) =>
-  d.toLocaleDateString("en-GB", {
+export const shortDate = (d: Date, locale: Locale = "en") =>
+  d.toLocaleDateString(intlLocale(locale), {
     day: "numeric",
     month: "short",
     year: "numeric",
     timeZone: "Africa/Porto-Novo",
   });
-export const dateTime = (d: Date) =>
-  d.toLocaleString("en-GB", {
+export const dateTime = (d: Date, locale: Locale = "en") =>
+  d.toLocaleString(intlLocale(locale), {
     weekday: "short",
     day: "numeric",
     month: "short",

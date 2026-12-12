@@ -17,7 +17,7 @@ flowchart TB
   UI["packages/ui<br/>design system (apps only)"]
   subgraph domain["packages/domain/* — framework-free business rules"]
     CAT[catalog] --- EVT[events] --- PROP[property]
-    TEN[tenancy] --- LED[ledger] --- OPS[ops]
+    TEN[tenancy] --- LED[ledger] --- OPS[ops] --- STF[staff]
   end
   subgraph platform["packages/platform/* — infrastructure"]
     DB[db] --- AUTH[auth] --- PAY[payments] --- NOTIF[notifications]

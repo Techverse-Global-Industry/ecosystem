@@ -169,6 +169,7 @@ export async function reviewOnboardingAction(_p: FormState, f: FormData): Promis
         startDate: str(f, "startDate"),
         rentAmount: str(f, "rentAmount").replace(/[\s\u202f]/g, ""),
         dueDay: Number(str(f, "dueDay")),
+        nextDueDate: str(f, "nextDueDate") || undefined,
       });
     } else {
       await rejectOnboarding(db, await currentActor(), str(f, "onboardingId"), str(f, "reason"));

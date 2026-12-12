@@ -40,14 +40,12 @@ afterAll(async () => {
 });
 
 async function submitPayment(amount = "45000") {
-  const { user, tenancy } = await createActiveTenancy(db);
+  const { user, tenancy } = await createActiveTenancy(db, { rent: amount });
   const tenant = userActor(user.id, [["HOUSING", "TENANT"]], { label: user.displayName });
   const payment = await submitManualRentPayment(db, tenant, {
     tenancyId: tenancy.id,
-    amount,
+    months: 1,
     paidAt: new Date("2026-12-02T10:00:00Z"),
-    periodStart: "2026-12-01",
-    periodEnd: "2026-12-31",
     method: "MOBILE_MONEY",
     payerReference: "MOMO-TEST-001",
     evidence: [
@@ -155,10 +153,8 @@ describe("outbox: TG Housing → worker → TG Management", () => {
     await expect(
       submitManualRentPayment(db, stranger, {
         tenancyId: tenancy.id,
-        amount: "1000",
+        months: 1,
         paidAt: new Date(),
-        periodStart: "2026-12-01",
-        periodEnd: "2026-12-31",
         method: "CASH",
         payerReference: null,
         evidence: [],

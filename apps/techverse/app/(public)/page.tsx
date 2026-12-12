@@ -1,5 +1,5 @@
 import { ArrowRight, MessageCircle, Search } from "lucide-react";
-import { Button, ButtonLink, Reveal, Stagger } from "@techverse/ui";
+import { Button, ButtonLink, Reveal, Stagger, fmt } from "@techverse/ui";
 import {
   activeAnnouncements,
   catalogStats,
@@ -9,6 +9,7 @@ import {
 } from "@techverse/domain-catalog";
 import { activeHighlight, listPublicEvents } from "@techverse/domain-events";
 import { db } from "../../server/db.ts";
+import { getT } from "../../i18n/server.ts";
 import { eventDate } from "../../server/format.ts";
 import { SiteHeader } from "../../components/site/header.tsx";
 import { Starfield } from "../../components/universe/starfield.tsx";
@@ -19,14 +20,10 @@ import { EventToast } from "../../components/site/event-toast.tsx";
 export const revalidate = 60;
 
 const PRODUCT_HUES = ["#3b3bff", "#e9a23b", "#9b6bff", "#2fc4b2", "#ff7a6b", "#5fd39a"];
-const STATUS_LABEL: Record<string, string> = {
-  LIVE: "Live",
-  BETA: "Beta",
-  IN_DEVELOPMENT: "In development",
-  PLANNED: "Planned",
-};
 
 export default async function Home() {
+  const { t, locale } = await getT();
+  const h = t.home;
   const [products, projects, stats, events, highlight, community, announcements] =
     await Promise.all([
       listProducts(db),
@@ -42,16 +39,28 @@ export default async function Home() {
   const offer: Body[] = [
     {
       id: "projects",
-      label: "Projects",
-      sublabel: `${stats.projects} resources`,
+      label: h.orbitProjects,
+      sublabel: fmt(h.orbitResources, { n: stats.projects }),
       href: "/projects",
       hue: "#f0ad50",
     },
-    { id: "training", label: "Training", sublabel: "Courses", href: "/training", hue: "#f37c08" },
-    { id: "events", label: "Events", sublabel: "What’s on", href: "/events", hue: "#ffd18a" },
+    {
+      id: "training",
+      label: h.orbitTraining,
+      sublabel: h.orbitCourses,
+      href: "/training",
+      hue: "#f37c08",
+    },
+    {
+      id: "events",
+      label: h.orbitEvents,
+      sublabel: h.orbitWhatsOn,
+      href: "/events",
+      hue: "#ffd18a",
+    },
     {
       id: "community",
-      label: "Community",
+      label: h.orbitCommunity,
       sublabel: "WhatsApp",
       href: "/community",
       hue: "#5fd39a",
@@ -60,7 +69,7 @@ export default async function Home() {
   const bodies: Body[] = products.map((p, i) => ({
     id: p.slug,
     label: p.name,
-    sublabel: STATUS_LABEL[p.status] ?? p.status,
+    sublabel: t.productStatus[p.status] ?? p.status,
     href: `/products/${p.slug}`,
     hue: PRODUCT_HUES[i % PRODUCT_HUES.length]!,
   }));
@@ -73,7 +82,7 @@ export default async function Home() {
         {announcements[0] && (
           <div className="relative z-10 mx-auto mt-16 w-full max-w-7xl px-5 sm:px-8">
             <p className="rounded-full border border-border bg-surface px-4 py-2 text-sm text-text-muted backdrop-blur">
-              <span className="font-medium text-accent">Announcement · </span>
+              <span className="font-medium text-accent">{h.announcement}</span>
               {announcements[0].title}
             </p>
           </div>
@@ -81,21 +90,18 @@ export default async function Home() {
         <div className="mx-auto grid w-full max-w-7xl flex-1 items-center gap-6 px-5 pt-20 pb-10 sm:px-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.4fr)] lg:pt-16">
           <Reveal className="relative z-10">
             <p className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 font-mono text-2xs tracking-widest text-accent uppercase backdrop-blur">
-              The TechVerse ecosystem
+              {h.eyebrow}
             </p>
             <h1 className="mt-5 font-display text-display-lg font-semibold tracking-tight text-balance lg:text-[clamp(3rem,4.6vw,5.25rem)]">
-              A universe of{" "}
+              {h.titleA}{" "}
               <span className="bg-gradient-to-r from-[#ffd18a] via-accent to-accent-strong bg-clip-text text-transparent">
-                technology
+                {h.titleB}
               </span>
             </h1>
-            <p className="mt-5 max-w-lg text-lg text-text-muted">
-              Products, project resources, training, events and a community, all orbiting one
-              TechVerse.
-            </p>
+            <p className="mt-5 max-w-lg text-lg text-text-muted">{h.lead}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <ButtonLink href="/projects" size="lg" iconRight={<ArrowRight className="size-4" />}>
-                Explore projects
+                {h.explore}
               </ButtonLink>
               <ButtonLink
                 href="/community"
@@ -103,7 +109,7 @@ export default async function Home() {
                 variant="secondary"
                 icon={<MessageCircle className="size-4" />}
               >
-                Join the community
+                {h.joinCommunity}
               </ButtonLink>
             </div>
           </Reveal>
@@ -127,18 +133,15 @@ export default async function Home() {
           <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
             <div className="max-w-xl">
               <p className="font-mono text-xs tracking-widest text-accent uppercase">
-                Projects marketplace
+                {h.marketEyebrow}
               </p>
               <h2
                 id="mk"
                 className="mt-2 font-display text-display-sm font-semibold tracking-tight"
               >
-                Learn from real project resources
+                {h.marketTitle}
               </h2>
-              <p className="mt-3 text-text-muted">
-                Templates, source-code demonstrations, datasets and documentation guides, organised
-                by department and level.
-              </p>
+              <p className="mt-3 text-text-muted">{h.marketLead}</p>
             </div>
             <form
               action="/projects"
@@ -147,16 +150,16 @@ export default async function Home() {
               className="flex w-full max-w-md gap-2"
             >
               <label htmlFor="home-q" className="sr-only">
-                Search resources
+                {h.searchLabel}
               </label>
               <input
                 id="home-q"
                 name="q"
-                placeholder="Search projects…"
+                placeholder={h.searchPlaceholder}
                 className="h-11 flex-1 rounded-lg border border-border bg-bg-elevated px-3.5 text-sm outline-none focus:border-accent"
               />
               <Button type="submit" variant="secondary" icon={<Search className="size-4" />}>
-                Search
+                {h.search}
               </Button>
             </form>
           </div>
@@ -168,21 +171,23 @@ export default async function Home() {
             </Stagger>
           ) : (
             <p className="mt-8 rounded-2xl border border-dashed border-border p-8 text-center text-text-muted">
-              New resources are being prepared.
+              {h.noResources}
             </p>
           )}
           <a
             href="/projects"
             className="mt-6 inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline"
           >
-            Browse all resources <ArrowRight className="size-4" />
+            {h.browseAll} <ArrowRight className="size-4" />
           </a>
         </section>
 
         <section aria-labelledby="pr" className="border-t border-border py-16 sm:py-24">
-          <p className="font-mono text-xs tracking-widest text-accent uppercase">Products</p>
+          <p className="font-mono text-xs tracking-widest text-accent uppercase">
+            {h.productsEyebrow}
+          </p>
           <h2 id="pr" className="mt-2 font-display text-display-sm font-semibold tracking-tight">
-            What TechVerse is building
+            {h.productsTitle}
           </h2>
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {products.map((p, i) => (
@@ -202,7 +207,7 @@ export default async function Home() {
                   <span className="block font-display font-semibold">{p.name}</span>
                   <span className="mt-0.5 block text-sm text-text-muted">{p.description}</span>
                   <span className="mt-2 inline-block text-xs text-text-subtle">
-                    {STATUS_LABEL[p.status]}
+                    {t.productStatus[p.status]}
                   </span>
                 </span>
               </a>
@@ -213,16 +218,18 @@ export default async function Home() {
         <section aria-labelledby="ev" className="border-t border-border py-16 sm:py-24">
           <div className="flex items-end justify-between gap-4">
             <div>
-              <p className="font-mono text-xs tracking-widest text-accent uppercase">Events</p>
+              <p className="font-mono text-xs tracking-widest text-accent uppercase">
+                {h.eventsEyebrow}
+              </p>
               <h2
                 id="ev"
                 className="mt-2 font-display text-display-sm font-semibold tracking-tight"
               >
-                What’s on
+                {h.eventsTitle}
               </h2>
             </div>
             <a href="/events" className="text-sm font-medium text-accent hover:underline">
-              All events
+              {h.allEvents}
             </a>
           </div>
           {events.length ? (
@@ -233,7 +240,7 @@ export default async function Home() {
                     href={`/events/${e.slug}`}
                     className="block h-full rounded-2xl border border-border bg-surface p-5 hover:border-border-strong"
                   >
-                    <p className="text-xs text-accent">{eventDate(e.startsAt)}</p>
+                    <p className="text-xs text-accent">{eventDate(e.startsAt, locale)}</p>
                     <p className="mt-2 font-display font-semibold">{e.title}</p>
                     <p className="mt-1 text-sm text-text-muted">{e.location}</p>
                   </a>
@@ -241,19 +248,15 @@ export default async function Home() {
               ))}
             </ul>
           ) : (
-            <p className="mt-8 text-text-muted">
-              No upcoming events right now. Check back soon or follow the community.
-            </p>
+            <p className="mt-8 text-text-muted">{h.noEvents}</p>
           )}
         </section>
 
         <section className="my-16 overflow-hidden rounded-3xl border border-border bg-[radial-gradient(120%_120%_at_0%_0%,rgb(240_173_80/0.18),transparent_60%)] p-8 sm:p-12">
           <h2 className="max-w-xl font-display text-display-sm font-semibold tracking-tight">
-            Build with the TechVerse community
+            {h.communityTitle}
           </h2>
-          <p className="mt-3 max-w-xl text-text-muted">
-            Announcements, events and help from people learning and building together.
-          </p>
+          <p className="mt-3 max-w-xl text-text-muted">{h.communityLead}</p>
           <div className="mt-6">
             {whatsapp ? (
               <ButtonLink
@@ -263,11 +266,11 @@ export default async function Home() {
                 size="lg"
                 icon={<MessageCircle className="size-4" />}
               >
-                Join on WhatsApp
+                {h.joinWhatsapp}
               </ButtonLink>
             ) : (
               <ButtonLink href="/community" size="lg" variant="secondary">
-                See community
+                {h.seeCommunity}
               </ButtonLink>
             )}
           </div>
@@ -276,7 +279,7 @@ export default async function Home() {
       {highlight && (
         <EventToast
           title={highlight.title}
-          when={eventDate(highlight.startsAt)}
+          when={eventDate(highlight.startsAt, locale)}
           where={highlight.location}
           href={`/events/${highlight.slug}`}
         />

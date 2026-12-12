@@ -3,6 +3,7 @@ import { useActionState, useState } from "react";
 import { Paperclip, ShieldCheck } from "lucide-react";
 import { Button, Field, Input, Select } from "@techverse/ui";
 import { submitPaymentAction, type FormState } from "../../server/actions/catalog.ts";
+import { useT } from "../../i18n/client.ts";
 
 export function PaymentForm({
   orderId,
@@ -13,6 +14,7 @@ export function PaymentForm({
   orderReference: string;
   amount: string;
 }) {
+  const m = useT().pay;
   const [state, action, pending] = useActionState<FormState, FormData>(submitPaymentAction, null);
   const [files, setFiles] = useState<string[]>([]);
   const fe = state?.fieldErrors ?? {};
@@ -29,15 +31,15 @@ export function PaymentForm({
         </p>
       )}
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="How did you pay?">
+        <Field label={m.howPaid}>
           {({ id }) => (
             <Select id={id} name="method" defaultValue="MOBILE_MONEY">
-              <option value="MOBILE_MONEY">Mobile Money</option>
-              <option value="BANK_TRANSFER">Bank transfer</option>
+              <option value="MOBILE_MONEY">{m.momo}</option>
+              <option value="BANK_TRANSFER">{m.bank}</option>
             </Select>
           )}
         </Field>
-        <Field label="Amount paid (FCFA)" hint="Must match the order exactly." error={fe.amount}>
+        <Field label={m.amount} hint={m.amountHint} error={fe.amount}>
           {({ id, describedBy, invalid }) => (
             <Input
               id={id}
@@ -51,11 +53,7 @@ export function PaymentForm({
           )}
         </Field>
       </div>
-      <Field
-        label="Transaction reference"
-        hint="The ID in your Mobile Money or bank message."
-        error={fe.payerReference}
-      >
+      <Field label={m.reference} hint={m.referenceHint} error={fe.payerReference}>
         {({ id, describedBy, invalid }) => (
           <Input
             id={id}
@@ -63,16 +61,12 @@ export function PaymentForm({
             autoComplete="off"
             aria-describedby={describedBy}
             aria-invalid={invalid}
-            placeholder="e.g. MP2612…"
+            placeholder={m.referencePlaceholder}
             required
           />
         )}
       </Field>
-      <Field
-        label="Proof of payment"
-        hint="Screenshot or receipt: JPG, PNG, WebP or PDF, up to 10 MB each (max 3)."
-        error={fe.evidence}
-      >
+      <Field label={m.proof} hint={m.proofHint} error={fe.evidence}>
         {({ id, describedBy, invalid }) => (
           <label
             htmlFor={id}
@@ -82,7 +76,7 @@ export function PaymentForm({
             {files.length ? (
               <span className="text-text">{files.join(", ")}</span>
             ) : (
-              <span>Tap to choose a file</span>
+              <span>{m.chooseFile}</span>
             )}
             <input
               id={id}
@@ -99,12 +93,11 @@ export function PaymentForm({
         )}
       </Field>
       <p className="flex gap-2 text-xs text-text-muted">
-        <ShieldCheck className="mt-px size-4 shrink-0" aria-hidden="true" />A TechVerse admin checks
-        your payment against the statement before your download unlocks. The screenshot is evidence,
-        not proof on its own.
+        <ShieldCheck className="mt-px size-4 shrink-0" aria-hidden="true" />
+        {m.checkedNote}
       </p>
       <Button type="submit" loading={pending}>
-        Submit payment for verification
+        {m.submit}
       </Button>
     </form>
   );

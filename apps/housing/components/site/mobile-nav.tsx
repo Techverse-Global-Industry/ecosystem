@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "../../i18n/client.ts";
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
 import { AnimatePresence, motion } from "@techverse/ui";
@@ -10,22 +11,23 @@ export function MobileNav({
   links: { href: string; label: string }[];
   overlay: boolean;
 }) {
+  const t = useT().nav;
   const [open, setOpen] = useState(false);
   return (
     <>
       <button
         type="button"
-        aria-label="Open menu"
+        aria-label={t.openMenu}
         aria-expanded={open}
         onClick={() => setOpen(true)}
-        className={`grid size-11 place-items-center rounded-full md:hidden ${overlay ? "bg-white/15 backdrop-blur" : "border border-border"}`}
+        className={`grid size-11 place-items-center rounded-full lg:hidden ${overlay ? "bg-white/15 backdrop-blur" : "border border-border"}`}
       >
         <Menu className="size-5" />
       </button>
       <AnimatePresence>
         {open && (
           <motion.div
-            className="fixed inset-0 z-50 bg-bg text-text md:hidden"
+            className="fixed inset-0 z-50 bg-bg text-text lg:hidden"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -33,14 +35,14 @@ export function MobileNav({
             <div className="flex justify-end p-3">
               <button
                 type="button"
-                aria-label="Close menu"
+                aria-label={t.closeMenu}
                 onClick={() => setOpen(false)}
                 className="grid size-11 place-items-center"
               >
                 <X className="size-5" />
               </button>
             </div>
-            <nav aria-label="Main" className="flex flex-col px-6">
+            <nav aria-label={t.main} className="flex flex-col px-6">
               {links.map((l) => (
                 <a
                   key={l.href}

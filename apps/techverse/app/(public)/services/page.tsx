@@ -5,16 +5,19 @@ import { listServices } from "@techverse/domain-catalog";
 import { SiteHeader } from "../../../components/site/header.tsx";
 import { PageHeader } from "../../../components/site/page-header.tsx";
 import { db } from "../../../server/db.ts";
+import { getT } from "../../../i18n/server.ts";
 
-export const metadata: Metadata = { title: "Services" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).t.services.title };
+}
 export const revalidate = 300;
 
 export default async function ServicesPage() {
-  const services = await listServices(db);
+  const [{ t }, services] = await Promise.all([getT(), listServices(db)]);
   return (
     <main>
       <SiteHeader />
-      <PageHeader eyebrow="Services" title="What TechVerse can do for you" />
+      <PageHeader eyebrow={t.services.title} title={t.services.heading} />
       <div className="mx-auto max-w-5xl px-5 py-10 sm:px-8">
         {services.length ? (
           <ul className="grid gap-4 sm:grid-cols-2">
@@ -28,11 +31,11 @@ export default async function ServicesPage() {
         ) : (
           <EmptyState
             icon={<Wrench className="size-5" />}
-            title="Services are being listed"
-            description="Contact us in the meantime and tell us what you need."
+            title={t.services.emptyTitle}
+            description={t.services.emptyBody}
             action={
               <a href="/contact" className="text-sm text-accent hover:underline">
-                Contact TechVerse
+                {t.services.contact}
               </a>
             }
           />

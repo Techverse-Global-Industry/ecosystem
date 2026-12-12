@@ -3,7 +3,7 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { APIError, createAuthMiddleware, isAPIError } from "better-auth/api";
 import { twoFactor } from "better-auth/plugins/two-factor";
 import type { Db, LoginOutcome } from "@techverse/platform-db";
-import type { AppKey } from "./actor.ts";
+import { ROLES_REQUIRING_2FA, type AppKey } from "./actor.ts";
 import { hashPassword, verifyPassword } from "./password.ts";
 import {
   COOKIE_PREFIX,
@@ -25,6 +25,13 @@ export interface AppAuthOptions {
   sendPasswordReset?: (data: { email: string; url: string }) => Promise<void>;
   /** Framework plugins from the app (e.g. nextCookies()). */
   plugins?: BetterAuthPlugin[];
+  /** Lifetime of password-reset links (default 30 minutes; staff set-up links use longer). */
+  resetTokenTtlSeconds?: number;
+  /**
+   * Google sign-in (D-067). Only offered where nobody needs 2FA to get in: staff whose
+   * role needs 2FA are refused a Google session and must use password + authenticator.
+   */
+  google?: { clientId: string; clientSecret: string };
   /** Turn off Better Auth's IP rate limiter (tests). Account lockout still applies. */
   disableRateLimit?: boolean;
 }
@@ -32,6 +39,9 @@ export interface AppAuthOptions {
 const SIGN_IN = "/sign-in/email";
 const VERIFY_TOTP = "/two-factor/verify-totp";
 const VERIFY_BACKUP = "/two-factor/verify-backup-code";
+/** Paths that end a social (OAuth) sign-in by creating a session. */
+const isSocialPath = (path: string | undefined) =>
+  Boolean(path && (path.startsWith("/callback/") || path === "/sign-in/social"));
 
 /**
  * One Better Auth instance per app. All apps share the identity tables, but each
@@ -58,6 +68,12 @@ export function createAppAuth(opts: AppAuthOptions) {
       },
     });
   };
+
+  /** Admin roles skip TOTP on a social sign-in, so those people may only use password + 2FA. */
+  const needsSecondFactor = async (userId: string) =>
+    (await db.roleMembership.count({
+      where: { userId, app, revokedAt: null, role: { in: [...ROLES_REQUIRING_2FA] } },
+    })) > 0;
 
   const hasGateRole = async (userId: string) => {
     const roles = SESSION_GATE[app];
@@ -86,6 +102,20 @@ export function createAppAuth(opts: AppAuthOptions) {
       updateAge: Math.min(SESSION_TTL_SECONDS[app] / 4, 60 * 60 * 24),
       additionalFields: { app: { type: "string", required: true, input: false } },
     },
+    ...(opts.google && {
+      socialProviders: {
+        google: {
+          clientId: opts.google.clientId,
+          clientSecret: opts.google.clientSecret,
+          prompt: "select_account" as const,
+          disableImplicitSignUp: !SIGN_UP_ALLOWED[app],
+        },
+      },
+    }),
+    account: {
+      // A Google account with the same (Google-verified) email joins the existing identity.
+      accountLinking: { enabled: true, trustedProviders: ["google"] },
+    },
     emailAndPassword: {
       enabled: true,
       disableSignUp: !SIGN_UP_ALLOWED[app],
@@ -93,7 +123,7 @@ export function createAppAuth(opts: AppAuthOptions) {
       maxPasswordLength: 128,
       autoSignIn: true,
       revokeSessionsOnPasswordReset: true,
-      resetPasswordTokenExpiresIn: 60 * 30,
+      resetPasswordTokenExpiresIn: opts.resetTokenTtlSeconds ?? 60 * 30,
       password: { hash: hashPassword, verify: verifyPassword },
       sendResetPassword: async ({ user, url }) => {
         if (opts.sendPasswordReset) return opts.sendPasswordReset({ email: user.email, url });
@@ -141,8 +171,13 @@ export function createAppAuth(opts: AppAuthOptions) {
       },
       session: {
         create: {
-          before: async (session) => {
+          before: async (session, ctx) => {
             if (!(await hasGateRole(session.userId))) return false;
+            if (isSocialPath(ctx?.path) && (await needsSecondFactor(session.userId))) {
+              const u = await db.user.findUnique({ where: { id: session.userId } });
+              await record("NO_ACCESS", u?.email ?? "(google)", session.userId, ctx?.headers);
+              return false;
+            }
             return { data: { ...session, app } };
           },
         },
@@ -224,6 +259,12 @@ export function createAppAuth(opts: AppAuthOptions) {
             user?.id ?? null,
             ctx.headers,
           );
+          return;
+        }
+
+        if (isSocialPath(ctx.path)) {
+          const session = ctx.context.newSession;
+          if (session) await record("SUCCESS", session.user.email, session.user.id, ctx.headers);
           return;
         }
 

@@ -1,9 +1,11 @@
 "use client";
 import QRCode from "qrcode";
 import { EnableTwoFactor } from "@techverse/ui";
+import { useT } from "../../i18n/client.ts";
 import { authClient, authMessage } from "../../lib/auth-client.ts";
 
 export function EnableTwoFactorPanel({ required, next }: { required: boolean; next: string }) {
+  const t = useT().auth;
   return (
     <EnableTwoFactor
       required={required}
@@ -14,8 +16,8 @@ export function EnableTwoFactorPanel({ required, next }: { required: boolean; ne
             ok: false,
             message:
               error?.status === 400 || error?.status === 401
-                ? "Password is incorrect."
-                : authMessage(error),
+                ? t.passwordIncorrect
+                : authMessage(error, t),
           };
         if (!("totpURI" in data))
           return {
@@ -33,7 +35,7 @@ export function EnableTwoFactorPanel({ required, next }: { required: boolean; ne
         if (error)
           return {
             ok: false,
-            message: "That code didn’t work. Check the time on your phone and try again.",
+            message: t.badCode,
           };
         window.location.assign(next);
         return { ok: true };

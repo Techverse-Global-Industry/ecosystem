@@ -103,7 +103,8 @@ export class CatalogError extends Error {
       | "ALREADY_OWNED"
       | "WRONG_STATE"
       | "AMOUNT_MISMATCH"
-      | "INVALID_INPUT",
+      | "INVALID_INPUT"
+      | "DUPLICATE",
     message: string,
   ) {
     super(message);

@@ -1,26 +1,27 @@
 import type { Metadata } from "next";
 import { ChevronLeft, ChevronRight, SearchX } from "lucide-react";
-import { EmptyState, cn } from "@techverse/ui";
+import { EmptyState, cn, fmt } from "@techverse/ui";
 import { searchCatalog } from "@techverse/domain-catalog";
 import { currentActor } from "../../../server/auth.ts";
 import { db } from "../../../server/db.ts";
+import { getT } from "../../../i18n/server.ts";
 import { SiteHeader } from "../../../components/site/header.tsx";
 import { PageHeader } from "../../../components/site/page-header.tsx";
 import { CatalogFilters } from "../../../components/catalog/filters.tsx";
 import { ProjectCard } from "../../../components/catalog/project-card.tsx";
 
-export const metadata: Metadata = {
-  title: "Projects & resources",
-  description:
-    "Search project templates, source-code demonstrations, datasets and guides by department, level and price.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t.projects.title, description: t.projects.description };
+}
 
 export default async function ProjectsPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const [actor, sp] = await Promise.all([currentActor(), searchParams]);
+  const [actor, sp, { t }] = await Promise.all([currentActor(), searchParams, getT()]);
+  const m = t.projects;
   const r = await searchCatalog(db, actor, sp);
   const pageHref = (page: number) => {
     const q = new URLSearchParams(
@@ -39,9 +40,8 @@ export default async function ProjectsPage({
   return (
     <main>
       <SiteHeader />
-      <PageHeader eyebrow="Projects marketplace" title="Projects & learning resources">
-        Templates, source-code demonstrations, datasets and documentation guides for study and
-        reference. Not for submitting as your own work.
+      <PageHeader eyebrow={m.eyebrow} title={m.heading}>
+        {m.lead}
       </PageHeader>
       <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8">
         <CatalogFilters
@@ -50,8 +50,8 @@ export default async function ProjectsPage({
           categories={r.facets.categories}
         />
         <p className="mt-6 text-sm text-text-muted" aria-live="polite">
-          {r.total === 1 ? "1 resource" : `${r.total} resources`}
-          {r.params.q && <> for “{r.params.q}”</>}
+          {r.total === 1 ? m.oneResult : fmt(m.results, { n: r.total })}
+          {r.params.q && fmt(m.forQuery, { q: r.params.q })}
         </p>
         {r.items.length ? (
           <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -65,17 +65,17 @@ export default async function ProjectsPage({
           <EmptyState
             className="mt-4"
             icon={<SearchX className="size-5" />}
-            title="No resources match"
-            description="Try fewer words or clear some filters."
+            title={m.noMatchTitle}
+            description={m.noMatchBody}
             action={
               <a href="/projects" className="text-sm text-accent hover:underline">
-                Clear search
+                {m.clear}
               </a>
             }
           />
         )}
         {r.pages > 1 && (
-          <nav aria-label="Pages" className="mt-8 flex items-center justify-center gap-2">
+          <nav aria-label={m.pages} className="mt-8 flex items-center justify-center gap-2">
             <a
               aria-disabled={r.page <= 1}
               href={r.page > 1 ? pageHref(r.page - 1) : undefined}
@@ -84,10 +84,10 @@ export default async function ProjectsPage({
                 r.page <= 1 && "pointer-events-none opacity-40",
               )}
             >
-              <ChevronLeft className="size-4" /> Previous
+              <ChevronLeft className="size-4" /> {m.previous}
             </a>
             <span className="px-3 text-sm text-text-muted tabular">
-              Page {r.page} of {r.pages}
+              {fmt(m.pageOf, { page: r.page, pages: r.pages })}
             </span>
             <a
               aria-disabled={r.page >= r.pages}
@@ -97,7 +97,7 @@ export default async function ProjectsPage({
                 r.page >= r.pages && "pointer-events-none opacity-40",
               )}
             >
-              Next <ChevronRight className="size-4" />
+              {m.next} <ChevronRight className="size-4" />
             </a>
           </nav>
         )}

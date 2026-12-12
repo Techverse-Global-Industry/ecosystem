@@ -2,7 +2,13 @@
 import { nextReference, type Db } from "@techverse/platform-db";
 import { writeAudit } from "@techverse/platform-audit";
 import type { Actor } from "@techverse/platform-auth";
-import { DomainError, type SubmitManualRentPaymentInput } from "./model.ts";
+import {
+  DomainError,
+  MAX_MONTHS_PER_PAYMENT,
+  nextPeriodStart,
+  rentPeriod,
+  type SubmitManualRentPaymentInput,
+} from "./model.ts";
 import { assertCanSubmitRentPayment } from "./policies.ts";
 import { findTenancyForPayment } from "./repository.ts";
 import { publishPaymentSubmitted } from "./events.ts";
@@ -20,14 +26,16 @@ export async function submitManualRentPayment(
   actor: Actor,
   input: SubmitManualRentPaymentInput,
 ) {
-  if (!/^\d{1,16}(\.\d{1,2})?$/.test(input.amount) || Number(input.amount) <= 0) {
+  if (
+    !Number.isInteger(input.months) ||
+    input.months < 1 ||
+    input.months > MAX_MONTHS_PER_PAYMENT
+  ) {
     throw new DomainError(
-      "INVALID_AMOUNT",
-      "Amount must be a positive number with at most 2 decimals.",
+      "INVALID_MONTHS",
+      `Choose between 1 and ${MAX_MONTHS_PER_PAYMENT} whole months.`,
     );
   }
-  if (input.periodEnd < input.periodStart)
-    throw new DomainError("INVALID_PERIOD", "Period end is before period start.");
   for (const e of input.evidence) {
     if (!EVIDENCE_TYPES.has(e.contentType))
       throw new DomainError("INVALID_EVIDENCE", "Evidence must be JPEG, PNG, WebP or PDF.");
@@ -44,15 +52,32 @@ export async function submitManualRentPayment(
         "TENANCY_NOT_ACTIVE",
         "Payments can only be submitted for an active tenancy.",
       );
+    // One payment at a time: the next one starts where this one ends, once it's verified.
+    const pending = await tx.rentPayment.count({
+      where: {
+        tenancyId: tenancy.id,
+        status: { in: ["PENDING_VERIFICATION", "AWAITING_PROVIDER"] },
+      },
+    });
+    if (pending)
+      throw new DomainError(
+        "PAYMENT_PENDING",
+        "Your last payment is still being checked. You can pay again once it's verified.",
+      );
+
+    // Whole months only (D-050): the server sets the period and the amount, never the browser.
+    const period = rentPeriod(nextPeriodStart(tenancy), input.months);
+    const amount = tenancy.rentAmount.mul(input.months).toFixed(2);
+    const iso = (d: Date) => d.toISOString().slice(0, 10);
 
     const reference = await nextReference(tx, "TGH-PAY");
     const payment = await tx.rentPayment.create({
       data: {
         reference,
         tenancyId: tenancy.id,
-        periodStart: new Date(input.periodStart),
-        periodEnd: new Date(input.periodEnd),
-        amount: input.amount,
+        periodStart: period.start,
+        periodEnd: period.end,
+        amount,
         currency: tenancy.currency,
         paidAt: input.paidAt,
         method: input.method,
@@ -75,7 +100,7 @@ export async function submitManualRentPayment(
       action: "rent_payment.submitted",
       targetType: "RentPayment",
       targetId: payment.id,
-      after: { reference, amount: input.amount, status: payment.status },
+      after: { reference, amount, months: input.months, status: payment.status },
     });
 
     await publishPaymentSubmitted(tx, {
@@ -98,7 +123,7 @@ export async function submitManualRentPayment(
         unitId: tenancy.unitId,
         label: `${tenancy.unit.property.title} — ${tenancy.unit.name}`,
       },
-      period: { start: input.periodStart, end: input.periodEnd },
+      period: { start: iso(period.start), end: iso(period.end) },
       submittedBy: { userId: actor.userId, label: actor.label },
       evidence: input.evidence,
     });

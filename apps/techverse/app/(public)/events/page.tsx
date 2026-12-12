@@ -2,25 +2,28 @@ import type { Metadata } from "next";
 import { CalendarX } from "lucide-react";
 import { EmptyState } from "@techverse/ui";
 import { listPublicEvents } from "@techverse/domain-events";
-import { eventDate } from "../../../server/format.ts";
+import { eventDate, shortDate } from "../../../server/format.ts";
 import { SiteHeader } from "../../../components/site/header.tsx";
 import { PageHeader } from "../../../components/site/page-header.tsx";
 import { db } from "../../../server/db.ts";
+import { getT } from "../../../i18n/server.ts";
 
-export const metadata: Metadata = { title: "Events" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).t.events.title };
+}
 export const revalidate = 60;
 
 export default async function EventsPage() {
-  const [upcoming, past] = await Promise.all([
+  const [{ t, locale }, upcoming, past] = await Promise.all([
+    getT(),
     listPublicEvents(db),
     listPublicEvents(db, { past: true, take: 6 }),
   ]);
   return (
     <main>
       <SiteHeader />
-      <PageHeader eyebrow="Events" title="Events, workshops and meetups">
-        TechVerse events and approved community and partner events. Submissions are reviewed before
-        they appear here.
+      <PageHeader eyebrow={t.events.title} title={t.events.heading}>
+        {t.events.lead}
       </PageHeader>
       <div className="mx-auto max-w-5xl px-5 py-10 sm:px-8">
         {upcoming.length ? (
@@ -35,7 +38,7 @@ export default async function EventsPage() {
                     dateTime={e.startsAt.toISOString()}
                     className="w-56 shrink-0 text-sm font-medium text-accent"
                   >
-                    {eventDate(e.startsAt)}
+                    {eventDate(e.startsAt, locale)}
                   </time>
                   <span className="flex-1">
                     <span className="block font-display text-lg font-semibold">{e.title}</span>
@@ -50,11 +53,11 @@ export default async function EventsPage() {
         ) : (
           <EmptyState
             icon={<CalendarX className="size-5" />}
-            title="No upcoming events"
-            description="New events are announced here and in the community."
+            title={t.events.emptyTitle}
+            description={t.events.emptyBody}
             action={
               <a href="/community" className="text-sm text-accent hover:underline">
-                Join the community
+                {t.events.join}
               </a>
             }
           />
@@ -62,7 +65,7 @@ export default async function EventsPage() {
         {past.length > 0 && (
           <section className="mt-12" aria-labelledby="past">
             <h2 id="past" className="text-sm font-semibold text-text-muted">
-              Past events
+              {t.events.past}
             </h2>
             <ul className="mt-3 divide-y divide-border">
               {past.map((e) => (
@@ -70,7 +73,7 @@ export default async function EventsPage() {
                   <a className="hover:text-accent" href={`/events/${e.slug}`}>
                     {e.title}
                   </a>
-                  <span className="text-text-subtle">{e.startsAt.toLocaleDateString("en-GB")}</span>
+                  <span className="text-text-subtle">{shortDate(e.startsAt, locale)}</span>
                 </li>
               ))}
             </ul>

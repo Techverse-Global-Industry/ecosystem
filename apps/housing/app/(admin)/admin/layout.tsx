@@ -6,6 +6,7 @@ import {
   QrCode,
   UserCheck,
   Users,
+  UsersRound,
 } from "lucide-react";
 import { Brand } from "../../../components/brand.tsx";
 import { SignOutButton } from "../../../components/auth/sign-out-button.tsx";
@@ -19,6 +20,7 @@ const NAV = [
   { href: "/admin/onboarding", label: "Onboarding", icon: QrCode },
   { href: "/admin/tenants", label: "Tenants", icon: UserCheck },
   { href: "/admin/events", label: "Events", icon: CalendarCheck },
+  { href: "/admin/team", label: "Team", icon: UsersRound },
 ];
 
 /** Housing administration (internal). Every page also checks access; domain policies check every action. */

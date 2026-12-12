@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { BadgeCheck, CircleDashed } from "lucide-react";
 import { cn } from "../cn.ts";
+import type { Locale } from "../i18n/locale.ts";
+import { UI_TEXT } from "../i18n/ui-text.ts";
 
 export type Tone = "neutral" | "accent" | "info" | "success" | "warning" | "danger";
 
@@ -126,11 +128,14 @@ export function VerificationBadge({
   verified,
   className,
   onMedia = false,
+  locale = "en",
 }: {
   verified: boolean;
   className?: string;
   onMedia?: boolean;
+  locale?: Locale;
 }) {
+  const t = UI_TEXT[locale];
   if (onMedia) {
     return (
       <span
@@ -145,7 +150,7 @@ export function VerificationBadge({
         ) : (
           <CircleDashed className="size-3.5" aria-hidden="true" />
         )}
-        {verified ? "Verified" : "Agent listing · unconfirmed"}
+        {verified ? t.verified : t.agentUnconfirmed}
       </span>
     );
   }
@@ -155,7 +160,7 @@ export function VerificationBadge({
       icon={<BadgeCheck className="size-3.5" aria-hidden="true" />}
       className={className}
     >
-      Verified
+      {t.verified}
     </Badge>
   ) : (
     <Badge
@@ -163,7 +168,7 @@ export function VerificationBadge({
       icon={<CircleDashed className="size-3.5" aria-hidden="true" />}
       className={className}
     >
-      Agent listing · unconfirmed
+      {t.agentUnconfirmed}
     </Badge>
   );
 }

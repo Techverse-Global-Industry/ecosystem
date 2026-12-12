@@ -3,27 +3,33 @@ import { AuthShell } from "@techverse/ui";
 import { Brand } from "../../../components/brand.tsx";
 import { SignIn } from "../../../components/auth/sign-in.tsx";
 import { safeNext } from "../../../server/safe-next.ts";
+import { getT } from "../../../i18n/server.ts";
+import { googleSignIn } from "../../../server/env.ts";
 
-export const metadata: Metadata = { title: "Sign in" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).t.auth.signInTitle };
+}
 
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string; reset?: string }>;
+  searchParams: Promise<{ next?: string; reset?: string; error?: string }>;
 }) {
-  const sp = await searchParams;
+  const [sp, { t }] = await Promise.all([searchParams, getT()]);
   return (
     <AuthShell
       brand={<Brand />}
-      title="Sign in"
+      title={t.auth.signInTitle}
       subtitle={
-        sp.reset
-          ? "Password updated. Sign in with your new password."
-          : "Tenants, staff and event creators sign in here."
+        sp.error === "google"
+          ? t.auth.googleFailed
+          : sp.reset
+            ? t.auth.passwordUpdated
+            : t.auth.signInWelcome
       }
-      footer={<>Moving in? Scan the QR code in your apartment to get started.</>}
+      footer={t.auth.movingIn}
     >
-      <SignIn next={safeNext(sp.next)} />
+      <SignIn next={safeNext(sp.next)} google={Boolean(googleSignIn)} />
     </AuthShell>
   );
 }

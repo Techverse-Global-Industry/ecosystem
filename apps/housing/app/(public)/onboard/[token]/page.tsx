@@ -1,6 +1,7 @@
+import { getT } from "../../../../i18n/server.ts";
 import type { Metadata } from "next";
 import { Home, ShieldCheck } from "lucide-react";
-import { AuthShell, ButtonLink, ErrorState, Field, Input, Textarea } from "@techverse/ui";
+import { AuthShell, ButtonLink, ErrorState, Field, Input, Textarea, fmt } from "@techverse/ui";
 import { resolveQr } from "@techverse/domain-tenancy";
 import { currentActor } from "../../../../server/auth.ts";
 import { db } from "../../../../server/db.ts";
@@ -8,19 +9,19 @@ import { submitOnboardingAction } from "../../../../server/actions/public.ts";
 import { ActionForm } from "../../../../components/action-form.tsx";
 import { Brand } from "../../../../components/brand.tsx";
 
-export const metadata: Metadata = { title: "Set up your tenant account", robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).t.onboard.title, robots: { index: false } };
+}
 
 /** Where a unit's QR code lands (spec §13). Identifies the unit; verification still required. */
 export default async function Onboard({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  const [unit, actor] = await Promise.all([resolveQr(db, token), currentActor()]);
+  const [unit, actor, { t }] = await Promise.all([resolveQr(db, token), currentActor(), getT()]);
+  const m = t.onboard;
   if (!unit)
     return (
-      <AuthShell brand={<Brand />} title="This QR code isn’t valid">
-        <ErrorState
-          title="Ask TG Housing for a new code"
-          description="The code may have been replaced. Your landlord contact can give you the current one."
-        />
+      <AuthShell brand={<Brand />} title={m.invalidTitle}>
+        <ErrorState title={m.invalidHeading} description={m.invalidBody} />
       </AuthShell>
     );
   const me =
@@ -38,7 +39,7 @@ export default async function Onboard({ params }: { params: Promise<{ token: str
   return (
     <AuthShell
       brand={<Brand />}
-      title={`Welcome to ${unit.unitName}`}
+      title={fmt(m.welcomeTo, { unit: unit.unitName })}
       subtitle={
         <span className="flex items-center gap-1.5">
           <Home className="size-4" /> {unit.propertyTitle} · {unit.area}, {unit.city}
@@ -47,21 +48,16 @@ export default async function Onboard({ params }: { params: Promise<{ token: str
     >
       {!me ? (
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-text-muted">
-            Create your TG Housing account, then share your details. TG Housing verifies them before
-            your tenant dashboard opens.
-          </p>
-          <ButtonLink href={`/sign-up?next=${encodeURIComponent(here)}`}>
-            Create my account
-          </ButtonLink>
+          <p className="text-sm text-text-muted">{m.intro}</p>
+          <ButtonLink href={`/sign-up?next=${encodeURIComponent(here)}`}>{m.create}</ButtonLink>
           <ButtonLink href={`/sign-in?next=${encodeURIComponent(here)}`} variant="secondary">
-            I already have an account
+            {m.haveAccount}
           </ButtonLink>
         </div>
       ) : (
-        <ActionForm action={submitOnboardingAction} submit="Send my details for verification">
+        <ActionForm action={submitOnboardingAction} submit={m.submit}>
           <input type="hidden" name="token" value={token} />
-          <Field label="Full name" required>
+          <Field label={m.fullName} required>
             {({ id }) => (
               <Input
                 id={id}
@@ -71,7 +67,7 @@ export default async function Onboard({ params }: { params: Promise<{ token: str
               />
             )}
           </Field>
-          <Field label="Phone" required>
+          <Field label={m.phone} required>
             {({ id }) => (
               <Input
                 id={id}
@@ -83,8 +79,8 @@ export default async function Onboard({ params }: { params: Promise<{ token: str
               />
             )}
           </Field>
-          <Field label="Occupation">{({ id }) => <Input id={id} name="occupation" />}</Field>
-          <Field label="Emergency contact" required hint="Name and phone number">
+          <Field label={m.occupation}>{({ id }) => <Input id={id} name="occupation" />}</Field>
+          <Field label={m.emergency} required hint={m.emergencyHint}>
             {({ id, describedBy }) => (
               <Textarea
                 id={id}
@@ -101,12 +97,10 @@ export default async function Onboard({ params }: { params: Promise<{ token: str
               name="consent"
               className="mt-0.5 size-5 accent-[var(--tv-accent)]"
             />{" "}
-            I confirm these details are correct and agree that TG Housing uses them to manage my
-            tenancy.
+            {m.consent}
           </label>
           <p className="flex gap-2 text-xs text-text-muted">
-            <ShieldCheck className="mt-px size-4 shrink-0" /> Nothing is linked to the unit until TG
-            Housing verifies you.
+            <ShieldCheck className="mt-px size-4 shrink-0" /> {m.notLinked}
           </p>
         </ActionForm>
       )}

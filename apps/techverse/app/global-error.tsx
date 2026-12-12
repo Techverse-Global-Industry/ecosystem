@@ -10,20 +10,25 @@ export default function GlobalError({
   reset: () => void;
 }) {
   return (
-    <html lang="en">
+    <html lang="fr">
       <body className="grid min-h-dvh place-items-center bg-bg px-5 text-center text-text">
         <main>
-          <h1 className="text-xl font-semibold">TechVerse Global is having trouble</h1>
+          <h1 className="text-xl font-semibold">
+            TechVerse Global rencontre un problème
+            <span lang="en" className="mt-1 block text-base font-normal text-text-muted">
+              TechVerse Global is having trouble
+            </span>
+          </h1>
           <p className="mt-2 text-text-muted">
-            Please try again in a moment.
-            {error.digest ? ` Reference: ${error.digest}.` : ""}
+            Réessayez dans un instant. · <span lang="en">Please try again in a moment.</span>
+            {error.digest ? ` Réf. / Ref: ${error.digest}.` : ""}
           </p>
           <button
             type="button"
             onClick={reset}
             className="mt-6 min-h-12 rounded-full bg-accent px-6 font-semibold text-accent-contrast"
           >
-            Try again
+            Réessayer · <span lang="en">Try again</span>
           </button>
         </main>
       </body>

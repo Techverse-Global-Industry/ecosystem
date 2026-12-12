@@ -1,35 +1,38 @@
 import Image from "next/image";
-import { PropertyCard, StatusBadge } from "@techverse/ui";
-import {
-  TYPE_LABEL,
-  publicAvailabilityLabel,
-  type PublicListing,
-} from "@techverse/domain-property";
-import { fcfa, period, streamUrls } from "../../server/format.ts";
+import { PropertyCard, StatusBadge, fmt } from "@techverse/ui";
+import { publicAvailability, type PublicListing } from "@techverse/domain-property";
+import { getT } from "../../i18n/server.ts";
+import { fcfa, streamUrls } from "../../server/format.ts";
 import { BasketToggle } from "./basket.tsx";
 import { ListingPlaceholder } from "../design/listing-placeholder.tsx";
 
-const tone = (a: string, label: string) =>
-  label === "Availability to be confirmed" ? "PENDING_VERIFICATION" : a;
-
-export function ListingCard({ l }: { l: PublicListing }) {
+export async function ListingCard({ l }: { l: PublicListing }) {
+  const { t } = await getT();
   const photo = l.media.find((m) => m.kind === "PHOTO" && m.storageKey);
   const video = l.media.find((m) => m.kind === "VIDEO" && m.streamId);
   const stream = streamUrls(video?.streamId ?? null);
-  const label = publicAvailabilityLabel(l.availability, l.source, l.verification);
+  const avail = publicAvailability(l.availability, l.source, l.verification);
   return (
     <PropertyCard
       href={`/listings/${l.slug}`}
       title={l.title}
       location={`${l.area}, ${l.city}`}
-      typeLabel={TYPE_LABEL[l.type]}
+      typeLabel={t.types[l.type] ?? l.type}
       price={fcfa(l.price)}
-      period={period(l.pricePeriod) || undefined}
-      facts={[l.bedrooms ? `${l.bedrooms} bedroom${l.bedrooms > 1 ? "s" : ""}` : "", l.code].filter(
-        Boolean,
-      )}
+      period={t.period[l.pricePeriod] || undefined}
+      facts={[
+        l.bedrooms
+          ? fmt(l.bedrooms > 1 ? t.listings.bedrooms : t.listings.bedroom, { n: l.bedrooms })
+          : "",
+        l.code,
+      ].filter(Boolean)}
       verified={l.verification === "VERIFIED"}
-      availability={<StatusBadge status={tone(l.availability, label)} label={label} />}
+      availability={
+        <StatusBadge
+          status={avail === "TO_CONFIRM" ? "PENDING_VERIFICATION" : avail}
+          label={t.availability[avail]}
+        />
+      }
       image={
         photo?.storageKey ? (
           <Image
@@ -42,7 +45,7 @@ export function ListingCard({ l }: { l: PublicListing }) {
         ) : (
           <ListingPlaceholder
             seed={l.code}
-            label={video ? "Video tour available" : "Photos on the way"}
+            label={video ? t.listings.videoAvailable : t.listings.photosSoon}
           />
         )
       }

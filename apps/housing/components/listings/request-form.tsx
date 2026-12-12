@@ -1,7 +1,8 @@
 "use client";
+import { useT } from "../../i18n/client.ts";
 import { useActionState } from "react";
 import { ClipboardList, X } from "lucide-react";
-import { Button, EmptyState, Field, Input, Select, Textarea } from "@techverse/ui";
+import { Button, EmptyState, Field, Input, Select, Textarea, fmt } from "@techverse/ui";
 import { submitRequestAction } from "../../server/actions/public.ts";
 import type { FormState } from "../../server/actions/form.ts";
 import { MAX_BASKET, useBasket } from "./basket.tsx";
@@ -13,6 +14,7 @@ export function RequestForm({
   defaultName?: string;
   defaultEmail?: string;
 }) {
+  const m = useT().request;
   const basket = useBasket();
   const [state, action, pending] = useActionState<FormState, FormData>(submitRequestAction, null);
   const fe = state?.fieldErrors ?? {};
@@ -20,11 +22,11 @@ export function RequestForm({
     return (
       <EmptyState
         icon={<ClipboardList className="size-5" />}
-        title="Your request is empty"
-        description={`Add up to ${MAX_BASKET} properties from the listings, then send one request.`}
+        title={m.emptyTitle}
+        description={fmt(m.emptyBody, { n: MAX_BASKET })}
         action={
           <a href="/listings" className="text-sm text-accent hover:underline">
-            Browse listings
+            {m.browse}
           </a>
         }
       />
@@ -48,7 +50,7 @@ export function RequestForm({
             </a>
             <button
               type="button"
-              aria-label={`Remove ${i.title}`}
+              aria-label={fmt(m.remove, { title: i.title })}
               onClick={() => basket.remove(i.id)}
               className="grid size-11 shrink-0 place-items-center rounded-lg text-text-subtle hover:bg-surface"
             >
@@ -68,7 +70,7 @@ export function RequestForm({
         </p>
       )}
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Your name" required error={fe.contactName}>
+        <Field label={m.name} required error={fe.contactName}>
           {({ id, invalid }) => (
             <Input
               id={id}
@@ -79,7 +81,7 @@ export function RequestForm({
             />
           )}
         </Field>
-        <Field label="Phone" required error={fe.contactPhone} hint="Benin, Nigeria or other">
+        <Field label={m.phone} required error={fe.contactPhone} hint={m.phoneHint}>
           {({ id, describedBy, invalid }) => (
             <Input
               id={id}
@@ -92,7 +94,7 @@ export function RequestForm({
             />
           )}
         </Field>
-        <Field label="Email (optional)" error={fe.contactEmail}>
+        <Field label={m.email} error={fe.contactEmail}>
           {({ id }) => (
             <Input
               id={id}
@@ -103,25 +105,22 @@ export function RequestForm({
             />
           )}
         </Field>
-        <Field label="Best way to reach you">
+        <Field label={m.reach}>
           {({ id }) => (
             <Select id={id} name="preferredContact" defaultValue="WHATSAPP">
               <option value="WHATSAPP">WhatsApp</option>
-              <option value="PHONE">Phone call</option>
-              <option value="SMS">SMS</option>
-              <option value="EMAIL">Email</option>
+              <option value="PHONE">{m.call}</option>
+              <option value="SMS">{m.sms}</option>
+              <option value="EMAIL">{m.emailOption}</option>
             </Select>
           )}
         </Field>
-        <Field label="Notes" className="sm:col-span-2">
-          {({ id }) => (
-            <Textarea id={id} name="notes" placeholder="Move-in date, budget, anything else" />
-          )}
+        <Field label={m.notes} className="sm:col-span-2">
+          {({ id }) => <Textarea id={id} name="notes" placeholder={m.notesPlaceholder} />}
         </Field>
       </div>
       <Button type="submit" loading={pending}>
-        Send one request for {basket.items.length}{" "}
-        {basket.items.length === 1 ? "property" : "properties"}
+        {basket.items.length === 1 ? m.sendOne : fmt(m.sendMany, { n: basket.items.length })}
       </Button>
     </form>
   );

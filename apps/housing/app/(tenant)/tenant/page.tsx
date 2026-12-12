@@ -1,3 +1,4 @@
+import { getT } from "../../../i18n/server.ts";
 import type { Metadata } from "next";
 import { Bell, CalendarClock, FileText, Receipt, Upload } from "lucide-react";
 import { ButtonLink, EmptyState, StatusBadge } from "@techverse/ui";
@@ -8,7 +9,9 @@ import { requirePageRole } from "../../../server/guard.ts";
 import { SiteHeader } from "../../../components/site/header.tsx";
 import { SignOutButton } from "../../../components/auth/sign-out-button.tsx";
 
-export const metadata: Metadata = { title: "My home" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).t.tenant.title };
+}
 
 export default async function TenantHome({
   searchParams,
@@ -16,8 +19,13 @@ export default async function TenantHome({
   searchParams: Promise<{ paid?: string }>;
 }) {
   const actor = await requirePageRole(["TENANT"], "/tenant");
-  const dash = await getTenantDashboard(db, actor);
-  const paid = (await searchParams).paid;
+  const [dash, sp, { t: msg, locale }] = await Promise.all([
+    getTenantDashboard(db, actor),
+    searchParams,
+    getT(),
+  ]);
+  const m = msg.tenant;
+  const paid = sp.paid;
   const t = dash?.active;
   const overdue = t?.nextDueDate && t.nextDueDate < new Date(new Date().toDateString());
   return (
@@ -26,14 +34,14 @@ export default async function TenantHome({
       <div className="mx-auto max-w-5xl px-5 py-8 sm:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-sm text-text-muted">Welcome back</p>
+            <p className="text-sm text-text-muted">{m.welcomeBack}</p>
             <h1 className="font-display text-2xl font-bold">
               {dash?.tenant.fullName ?? actor.label}
             </h1>
           </div>
           <div className="flex gap-2">
             <ButtonLink href="/account/security" variant="secondary" size="sm">
-              Security
+              {m.security}
             </ButtonLink>
             <SignOutButton />
           </div>
@@ -43,16 +51,12 @@ export default async function TenantHome({
             role="status"
             className="mt-6 rounded-xl bg-success-soft px-4 py-3 text-sm text-success"
           >
-            Payment submitted. It shows as pending until it’s verified against the statement.
+            {m.paid}
           </p>
         )}
 
         {!t ? (
-          <EmptyState
-            className="mt-8"
-            title="No active tenancy"
-            description="If you’ve just moved in, your tenancy appears here once TG Housing verifies your details."
-          />
+          <EmptyState className="mt-8" title={m.noTenancy} description={m.noTenancyBody} />
         ) : (
           <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
             <section
@@ -68,14 +72,14 @@ export default async function TenantHome({
               <div className="mt-8 flex flex-wrap items-end justify-between gap-4">
                 <div>
                   <p id="due" className="text-xs tracking-widest text-white/65 uppercase">
-                    {overdue ? "Rent overdue since" : "Next rent due"}
+                    {overdue ? m.overdueSince : m.nextDue}
                   </p>
                   <p className="mt-1 font-display text-4xl font-bold tabular">
                     {fcfa(t.rentAmount)}
                   </p>
                   <p className="mt-1 flex items-center gap-1.5 text-sm text-white/85">
                     <CalendarClock className="size-4" aria-hidden="true" />{" "}
-                    {t.nextDueDate ? shortDate(t.nextDueDate) : "—"}
+                    {t.nextDueDate ? shortDate(t.nextDueDate, locale) : "—"}
                   </p>
                 </div>
                 <ButtonLink
@@ -84,24 +88,25 @@ export default async function TenantHome({
                   size="lg"
                   icon={<Upload className="size-4" />}
                 >
-                  Submit a payment
+                  {m.submit}
                 </ButtonLink>
               </div>
             </section>
             <section className="rounded-3xl border border-border bg-surface" aria-labelledby="hist">
               <h2 id="hist" className="border-b border-border px-5 py-4 text-sm font-semibold">
-                Payments & receipts
+                {m.history}
               </h2>
               <ul className="divide-y divide-border">
                 {t.payments.length === 0 && (
-                  <li className="px-5 py-4 text-sm text-text-muted">No payments yet.</li>
+                  <li className="px-5 py-4 text-sm text-text-muted">{m.noPayments}</li>
                 )}
                 {t.payments.map((p) => (
                   <li key={p.id} className="flex items-center gap-3 px-5 py-3">
                     <Receipt className="size-5 shrink-0 text-text-muted" aria-hidden="true" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">
-                        {shortDate(p.periodStart)} – {shortDate(p.periodEnd)} · {fcfa(p.amount)}
+                        {shortDate(p.periodStart, locale)} – {shortDate(p.periodEnd, locale)} ·{" "}
+                        {fcfa(p.amount)}
                       </p>
                       <p className="truncate text-xs text-text-muted">
                         {p.status === "REJECTED" ? p.rejectionReason : p.reference}
@@ -112,10 +117,10 @@ export default async function TenantHome({
                         href={`/tenant/receipts/${p.receipt.receiptNumber}`}
                         className="text-xs font-semibold text-accent hover:underline"
                       >
-                        Receipt
+                        {m.receipt}
                       </a>
                     ) : (
-                      <StatusBadge status={p.status} />
+                      <StatusBadge status={p.status} label={m.paymentStatus[p.status]} />
                     )}
                   </li>
                 ))}
@@ -126,7 +131,7 @@ export default async function TenantHome({
               aria-labelledby="docs"
             >
               <h2 id="docs" className="text-sm font-semibold">
-                Documents
+                {m.documents}
               </h2>
               {t.documents.length ? (
                 <ul className="mt-3 space-y-2">
@@ -138,9 +143,7 @@ export default async function TenantHome({
                   ))}
                 </ul>
               ) : (
-                <p className="mt-2 text-sm text-text-muted">
-                  Your tenancy documents will appear here.
-                </p>
+                <p className="mt-2 text-sm text-text-muted">{m.noDocuments}</p>
               )}
             </section>
             <section
@@ -148,7 +151,7 @@ export default async function TenantHome({
               aria-labelledby="notes"
             >
               <h2 id="notes" className="flex items-center gap-2 text-sm font-semibold">
-                <Bell className="size-4" /> Updates
+                <Bell className="size-4" /> {m.updates}
               </h2>
               {dash?.notifications.length ? (
                 <ul className="mt-3 space-y-3">
@@ -160,7 +163,7 @@ export default async function TenantHome({
                   ))}
                 </ul>
               ) : (
-                <p className="mt-2 text-sm text-text-muted">No updates yet.</p>
+                <p className="mt-2 text-sm text-text-muted">{m.noUpdates}</p>
               )}
             </section>
           </div>

@@ -1,8 +1,10 @@
 "use client";
 import { TwoFactorForm } from "@techverse/ui";
+import { useT } from "../../i18n/client.ts";
 import { authClient, authMessage } from "../../lib/auth-client.ts";
 
 export function TwoFactor({ next }: { next: string }) {
+  const t = useT().auth;
   const done = () => window.location.assign(`/continue?next=${encodeURIComponent(next)}`);
   return (
     <TwoFactorForm
@@ -11,18 +13,14 @@ export function TwoFactor({ next }: { next: string }) {
         if (error)
           return {
             ok: false,
-            message:
-              error.status === 401
-                ? "That code didn’t work. Check the time on your phone and try again."
-                : authMessage(error),
+            message: error.status === 401 ? t.badCode : authMessage(error, t),
           };
         done();
         return { ok: true };
       }}
       onBackupCode={async (code) => {
         const { error } = await authClient.twoFactor.verifyBackupCode({ code });
-        if (error)
-          return { ok: false, message: "That backup code isn’t valid or was already used." };
+        if (error) return { ok: false, message: t.badBackup };
         done();
         return { ok: true };
       }}

@@ -1,94 +1,117 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Field, Input, Select } from "@techverse/ui";
-import { getTenantDashboard } from "@techverse/domain-tenancy";
+import { Field, Input, Select, fmt, intlLocale } from "@techverse/ui";
+import {
+  getTenantDashboard,
+  MAX_MONTHS_PER_PAYMENT,
+  nextPeriodStart,
+  rentPeriod,
+} from "@techverse/domain-tenancy";
+import { getT } from "../../../../i18n/server.ts";
 import { db } from "../../../../server/db.ts";
 import { fcfa } from "../../../../server/format.ts";
 import { requirePageRole } from "../../../../server/guard.ts";
+import { momoAccount } from "../../../../server/payment.ts";
 import { payRentAction } from "../../../../server/actions/tenant.ts";
 import { ActionForm } from "../../../../components/action-form.tsx";
 import { SiteHeader } from "../../../../components/site/header.tsx";
 
-export const metadata: Metadata = { title: "Submit a rent payment" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).t.pay.title };
+}
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 
+/** Rent is paid in whole months, one or several in advance (D-050); the server sets the amount. */
 export default async function PayRent() {
   const actor = await requirePageRole(["TENANT"], "/tenant/pay");
-  const dash = await getTenantDashboard(db, actor);
+  const [dash, { t: msg, locale }] = await Promise.all([getTenantDashboard(db, actor), getT()]);
+  const m = msg.pay;
   const t = dash?.active;
   if (!t) redirect("/tenant");
-  const start = t.nextDueDate ?? new Date();
-  const end = new Date(
-    Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, start.getUTCDate() - 1),
-  );
-  const instructions = process.env.HOUSING_PAYMENT_INSTRUCTIONS?.trim();
+  // Period dates are calendar dates (UTC midnight), so format them in UTC.
+  const day = (d: Date) =>
+    d.toLocaleDateString(intlLocale(locale), {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    });
+  const start = nextPeriodStart(t);
+  const options = Array.from({ length: MAX_MONTHS_PER_PAYMENT }, (_, i) => {
+    const months = i + 1;
+    const { end } = rentPeriod(start, months);
+    return { months, end, total: t.rentAmount.mul(months) };
+  });
+  const momo = momoAccount();
   return (
     <main>
       <SiteHeader />
       <div className="mx-auto max-w-xl px-5 py-8 sm:px-8">
         <a href="/tenant" className="text-sm text-text-muted hover:text-text">
-          ← My home
+          {m.back}
         </a>
-        <h1 className="mt-3 font-display text-2xl font-bold">Submit a rent payment</h1>
+        <h1 className="mt-3 font-display text-2xl font-bold">{m.title}</h1>
         <p className="mt-1 text-text-muted">
-          {t.unit.property.title} · {t.unit.name} · {fcfa(t.rentAmount)} per month
+          {t.unit.property.title} · {t.unit.name} ·{" "}
+          {fmt(msg.tenant.perMonth, { amount: fcfa(t.rentAmount) })}
         </p>
         <div className="mt-6 rounded-2xl border border-border bg-surface-2 p-4 text-sm">
-          {instructions ? (
-            <p className="whitespace-pre-line">{instructions}</p>
+          {momo ? (
+            <dl className="grid gap-2">
+              <div>
+                <dt className="text-text-muted">{m.momoTitle}</dt>
+                <dd className="font-mono text-lg font-semibold tracking-wide">{momo.number}</dd>
+              </div>
+              <div>
+                <dt className="text-text-muted">{m.accountName}</dt>
+                <dd className="font-medium">{momo.name}</dd>
+              </div>
+            </dl>
           ) : (
-            <p className="text-warning">
-              TG Housing’s Mobile Money details haven’t been configured yet
-              (HOUSING_PAYMENT_INSTRUCTIONS).
-            </p>
+            <p className="text-warning">{m.notConfigured}</p>
           )}
         </div>
         <div className="mt-6">
-          <ActionForm action={payRentAction} submit="Submit for verification">
+          <ActionForm action={payRentAction} submit={m.submit}>
             <input type="hidden" name="tenancyId" value={t.id} />
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Period from">
-                {({ id }) => (
-                  <Input id={id} name="periodStart" type="date" defaultValue={iso(start)} />
+              <Field
+                label={m.months}
+                hint={fmt(m.monthsHint, { date: day(start) })}
+                className="sm:col-span-2"
+              >
+                {({ id, describedBy }) => (
+                  <Select id={id} name="months" defaultValue="1" aria-describedby={describedBy}>
+                    {options.map((o) => (
+                      <option key={o.months} value={o.months}>
+                        {o.months === 1 ? m.oneMonth : fmt(m.nMonths, { n: o.months })} ·{" "}
+                        {fmt(m.until, { date: day(o.end) })} · {fcfa(o.total)}
+                      </option>
+                    ))}
+                  </Select>
                 )}
               </Field>
-              <Field label="Period to">
-                {({ id }) => <Input id={id} name="periodEnd" type="date" defaultValue={iso(end)} />}
-              </Field>
-              <Field label="Amount paid (F)">
-                {({ id }) => (
-                  <Input
-                    id={id}
-                    name="amount"
-                    inputMode="numeric"
-                    defaultValue={t.rentAmount.toFixed(0)}
-                  />
-                )}
-              </Field>
-              <Field label="Paid on">
+              <Field label={m.paidOn}>
                 {({ id }) => (
                   <Input id={id} name="paidOn" type="date" defaultValue={iso(new Date())} />
                 )}
               </Field>
-              <Field label="Method">
+              <Field label={m.method}>
                 {({ id }) => (
                   <Select id={id} name="method" defaultValue="MOBILE_MONEY">
-                    <option value="MOBILE_MONEY">Mobile Money</option>
-                    <option value="BANK_TRANSFER">Bank transfer</option>
-                    <option value="CASH">Cash</option>
+                    <option value="MOBILE_MONEY">{m.momo}</option>
+                    <option value="BANK_TRANSFER">{m.bank}</option>
+                    <option value="CASH">{m.cash}</option>
                   </Select>
                 )}
               </Field>
-              <Field label="Reference">
+              <Field label={m.reference} className="sm:col-span-2">
                 {({ id }) => (
-                  <Input id={id} name="payerReference" placeholder="ID from your payment message" />
+                  <Input id={id} name="payerReference" placeholder={m.referencePlaceholder} />
                 )}
               </Field>
             </div>
-            <Field
-              label="Proof of payment"
-              hint="Screenshot or receipt: JPG, PNG, WebP or PDF up to 10 MB."
-            >
+            <Field label={m.proof} hint={m.proofHint}>
               {({ id, describedBy }) => (
                 <input
                   id={id}

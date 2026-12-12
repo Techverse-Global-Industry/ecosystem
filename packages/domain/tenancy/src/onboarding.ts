@@ -183,6 +183,14 @@ export async function approveOnboarding(db: Db, actor: Actor, raw: ApproveT) {
       );
 
     const start = new Date(`${input.startDate}T00:00:00Z`);
+    const firstDue = input.nextDueDate
+      ? new Date(`${input.nextDueDate}T00:00:00Z`)
+      : nextDueDateAfter(new Date(start.getTime() - 86_400_000), input.dueDay);
+    if (firstDue < start)
+      throw new DomainError(
+        "INVALID_DUE_DATE",
+        "The next rent date can't be before the start date.",
+      );
     const tenancy = await tx.tenancy.create({
       data: {
         reference: `TGH-TEN-${String((await tx.tenancy.count()) + 1).padStart(4, "0")}`,
@@ -191,7 +199,7 @@ export async function approveOnboarding(db: Db, actor: Actor, raw: ApproveT) {
         startDate: start,
         rentAmount: input.rentAmount,
         dueDay: input.dueDay,
-        nextDueDate: nextDueDateAfter(new Date(start.getTime() - 86_400_000), input.dueDay),
+        nextDueDate: firstDue,
         status: "ACTIVE",
         verifiedById: admin.userId,
         verifiedAt: new Date(),

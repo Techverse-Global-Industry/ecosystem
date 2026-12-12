@@ -17,6 +17,7 @@ import {
   Search,
   Sun,
   Wallet,
+  UsersRound,
 } from "lucide-react";
 import { AnimatePresence, CommandPalette, Kbd, cn, motion, type Command } from "@techverse/ui";
 
@@ -29,6 +30,7 @@ const NAV = [
   { href: "/reports", label: "Reports", icon: BarChart3 },
   { href: "/audit", label: "Audit trail", icon: History },
   { href: "/businesses", label: "Businesses", icon: Building2 },
+  { href: "/team", label: "Team", icon: UsersRound },
 ] as const;
 
 type Mode = "dark" | "light";

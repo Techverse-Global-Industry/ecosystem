@@ -1,7 +1,8 @@
 "use client";
+import { useT } from "../../i18n/client.ts";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { ClipboardList } from "lucide-react";
-import { cn } from "@techverse/ui";
+import { cn, fmt } from "@techverse/ui";
 
 /**
  * The request basket lives in the visitor's browser (no account needed) until
@@ -48,6 +49,7 @@ export function useBasket() {
 }
 
 export function BasketLink({ overlay }: { overlay: boolean }) {
+  const t = useT().nav;
   const { items } = useBasket();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -55,7 +57,7 @@ export function BasketLink({ overlay }: { overlay: boolean }) {
   return (
     <a
       href="/request"
-      aria-label={`Request basket, ${n} ${n === 1 ? "property" : "properties"}`}
+      aria-label={n === 1 ? t.basketOne : fmt(t.basket, { n })}
       className={cn(
         "relative grid size-11 place-items-center rounded-full",
         overlay ? "bg-white/15 backdrop-blur" : "border border-border hover:bg-surface-2",
@@ -80,6 +82,7 @@ export function BasketToggle({
   title: string;
   className?: string;
 }) {
+  const m = useT().listings;
   const b = useBasket();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -90,7 +93,7 @@ export function BasketToggle({
       type="button"
       aria-pressed={on}
       disabled={disabled}
-      title={disabled ? `You can request up to ${MAX_BASKET} properties at once` : undefined}
+      title={disabled ? fmt(m.maxReached, { n: MAX_BASKET }) : undefined}
       onClick={() => b.toggle({ id, title })}
       className={cn(
         "relative z-10 inline-flex h-11 items-center rounded-full border px-4 text-sm font-medium transition-colors disabled:opacity-50",
@@ -100,7 +103,7 @@ export function BasketToggle({
         className,
       )}
     >
-      {on ? "In your request" : "Add to request"}
+      {on ? m.inRequest : m.addToRequest}
     </button>
   );
 }

@@ -18,9 +18,17 @@ export default async function AdminProjects() {
       <div className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
         <div className="flex items-center justify-between gap-4">
           <h1 className="font-display text-display-sm font-semibold">Projects</h1>
-          <ButtonLink href="/admin/projects/new" icon={<Plus className="size-4" />}>
-            New project
-          </ButtonLink>
+          <div className="flex flex-wrap gap-2">
+            <ButtonLink href="/admin/categories" variant="secondary">
+              Categories
+            </ButtonLink>
+            <ButtonLink href="/admin/team" variant="secondary">
+              Team
+            </ButtonLink>
+            <ButtonLink href="/admin/projects/new" icon={<Plus className="size-4" />}>
+              New project
+            </ButtonLink>
+          </div>
         </div>
         <div className="mt-6 overflow-x-auto rounded-xl border border-border">
           <table className="w-full text-sm">

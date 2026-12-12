@@ -8,17 +8,20 @@
     "dev": "tsx watch --env-file-if-exists=../../.env main.ts",
     "start": "tsx main.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "bootstrap": "tsx --env-file-if-exists=../../.env scripts/bootstrap.ts"
   },
   "dependencies": {
+    "@techverse/domain-catalog": "workspace:*",
+    "@techverse/domain-events": "workspace:*",
     "@techverse/domain-ledger": "workspace:*",
+    "@techverse/domain-staff": "workspace:*",
     "@techverse/domain-tenancy": "workspace:*",
+    "@techverse/platform-audit": "workspace:*",
+    "@techverse/platform-auth": "workspace:*",
     "@techverse/platform-contracts": "workspace:*",
     "@techverse/platform-db": "workspace:*",
     "@techverse/platform-outbox": "workspace:*",
-    "@techverse/domain-catalog": "workspace:*",
-    "@techverse/domain-events": "workspace:*",
-    "@techverse/platform-auth": "workspace:*",
     "@techverse/platform-storage": "workspace:*"
   },
   "devDependencies": {

@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
 import { Compass } from "lucide-react";
 import { ButtonLink, EmptyState } from "@techverse/ui";
+import { getT } from "../i18n/server.ts";
 
-export const metadata: Metadata = { title: "Page not found" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).t.errors.notFoundTitle };
+}
 
-export default function NotFound() {
+export default async function NotFound() {
+  const { t } = await getT();
   return (
     <main
       id="main"
@@ -13,9 +17,9 @@ export default function NotFound() {
       <EmptyState
         className="w-full"
         icon={<Compass className="size-6" />}
-        title="We couldn’t find that page"
-        description="The link may be old, or the page may have moved."
-        action={<ButtonLink href="/">Back to listings</ButtonLink>}
+        title={t.errors.notFoundTitle}
+        description={t.errors.notFoundBody}
+        action={<ButtonLink href="/">{t.errors.home}</ButtonLink>}
       />
     </main>
   );

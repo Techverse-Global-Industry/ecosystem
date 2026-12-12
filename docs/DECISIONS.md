@@ -56,10 +56,12 @@ Per the master prompt (Checkpoint 6), Housing and TechVerse payments arrive in T
 
 Courses/Training is a public module in spec §4, but it isn't in §30's entity list. A minimal `techverse.Course` was added. No course content was invented, and the seed creates none.
 
-### D-012 Money and references ⚑
+### D-012 Money and references (resolved 2026-12-12)
 
 - Amounts are `Decimal(18,2)` plus an ISO currency, defaulting to **XOF**. Contract events carry money as decimal strings, never floats.
 - Human-facing references (`TGM-TXN-2026-000812`, `TGH-PAY-…`) come from Postgres sequences. They are unique but **not gap-free**. **Confirm whether receipt numbers must be gap-free for accounting in Benin.**
+
+**Your answer (2026-12-12):** the formats and whole FCFA are fine.
 
 ### D-013 Verified records are frozen by the database
 
@@ -69,9 +71,11 @@ Triggers stop verified transactions and rent payments from being edited or delet
 
 Next.js 16 renamed `middleware.ts` to `proxy.ts`. The session and role guard (Checkpoint 3) will live in each app's `proxy.ts`, with the real checks in domain `policies.ts`.
 
-### D-015 One `HOUSING_ADMIN` role for now ⚑
+### D-015 One `HOUSING_ADMIN` role for now (resolved 2026-12-12)
 
 Spec §9 describes housing content administration and tenant/payment administration as separate internal access. The roles enum has a single `HOUSING_ADMIN` for now. **Confirm whether you want two roles (content vs tenants and payments).** This is cheap to split in Checkpoint 3.
+
+**Your answer (2026-12-12):** one housing admin role is enough for TG Housing.
 
 ### D-016 Five event creators is a policy, not a database constraint
 
@@ -79,7 +83,7 @@ Spec §9 says "exactly five _initial_" accounts, which implies the number may gr
 
 ### D-017 Seed data is fictional
 
-Every seeded person, agent, property and price is fictional demo data. Emails use the reserved `example.com` domain. The seed refuses to run when `NODE_ENV=production`. The WhatsApp community link is an unpublished placeholder until you provide the real one. ⚑
+Every seeded person, agent, property and price is fictional demo data. Emails use the reserved `example.com` domain. The seed refuses to run when `NODE_ENV=production`. The WhatsApp community link is the real invite you gave (2026-12-12), published.
 
 ### D-018 Removed files
 
@@ -87,7 +91,7 @@ The previous repository contents, including the old `AGENTS.md` design note, wer
 
 ## Design direction (from your brief, 2026-12-08)
 
-### D-019 Product identities ⚑
+### D-019 Product identities (resolved 2026-12-12)
 
 - **TechVerse Global: "a universe of tech."** A deep-space canvas where TechVerse is the core and each product (TG Housing, TG Management, TG Arena, TG Secure…) is a body in orbit. The ecosystem-of-products idea becomes literal navigation. The gold accent is kept. Clean sans-serif typography, motion-rich but fast.
 - **TG Housing: cinematic real estate rooted in Benin.** Modelled on two references:
@@ -97,6 +101,8 @@ The previous repository contents, including the old `AGENTS.md` design note, wer
   Re-grounded in Cotonou and coastal Benin: lagoon and Atlantic light, laterite red earth, palm green, warm sand.
 
 - **TG Management: a state-of-the-art operating app.** Dense, calm, keyboard-first (command palette), data before decoration, subtle motion only.
+
+**Your answer (2026-12-12):** the names and logos are good to go.
 
 ### D-020 MotionSites designs are references, not imports ⚑
 
@@ -118,11 +124,13 @@ Every text and status token pair passes WCAG AA (≥ 4.5:1), checked by script.
 
 Geist (sans) and Geist Mono are shared. The display face carries each product's personality: Space Grotesk for TechVerse, Plus Jakarta Sans for TG Housing, and Geist alone for TG Management (density over flourish). All are served through `next/font`, which self-hosts them at build time.
 
-### D-023 Assets restored from the previous repository ⚑
+### D-023 Assets restored from the previous repository (resolved 2026-12-12)
 
 - **Logos:** the TechVerse logo and the TG Housing logos are the company's own artwork. The TechVerse emblem was cut out onto transparency. A transparent roofline mark (white and blue) was cut from the TG Housing logo.
 - **Photos:** four photos of Cotonou from **Wikimedia Commons**, licensed CC0, CC BY 4.0 and CC BY-SA 4.0, with full credits in `apps/housing/public/assets/photos/credits.json`. Every page that shows a CC BY or CC BY-SA photo **must show the credit**; the hero and the footer do. The images are shown as they are, not altered, which keeps share-alike obligations simple.
 - **Nothing loads from MotionSites.** The premium designs were references only (D-020).
+
+**Your answer (2026-12-12):** keep the restored images.
 
 ### D-024 Listings never borrow neighbourhood photos
 
@@ -159,9 +167,11 @@ Better Auth (the master prompt's first choice) owns the security-critical mechan
 
 No email provider is chosen yet. Reset requests create a `platform.Notification` (EMAIL, SCHEDULED) but no email is sent. **Choosing an email provider is a paid-service decision for you.** Until then, reset works only through the logged link in development.
 
-### D-030 Email + password only for now ⚑
+### D-030 Email + password only for now (resolved 2026-12-12)
 
 Many users in Benin are phone-first. Better Auth's phone-number plugin can add SMS or WhatsApp sign-in once an SMS provider is chosen (Phase 2). Email verification is **not** required yet: there's no provider to send it.
+
+**Your answer (2026-12-12):** add Google sign-in. Built as D-067; it switches on when the Google keys are set.
 
 ### D-031 IP rate limiting is shared through the database (resolved in Checkpoint 7)
 
@@ -199,9 +209,11 @@ The full ledger UI is still Checkpoint 6.
 - **Upload limits:** files go through server actions (TechVerse 210 MB for admin resources, Housing 12 MB, Management 2 MB). With R2 we switch to presigned direct uploads and signed download URLs.
 - **R2 is a paid service and needs your approval.**
 
-### D-037 Payment instructions come from configuration ⚑
+### D-037 Payment instructions come from configuration (resolved 2026-12-12)
 
 The spec names no Mobile Money or bank account for TechVerse. The payment page shows `TECHVERSE_PAYMENT_INSTRUCTIONS` and, until that's set, a visible warning. **Please provide the real payment details.** I won't invent numbers.
+
+**Your answer (2026-12-12):** MTN Mobile Money **01 51 32 45 74**, account name **Bamidele Barizaa**, for now; FedaPay later. The order page shows them from `MOMO_NUMBER` and `MOMO_ACCOUNT_NAME`, in the visitor's language. ⚑ **The naira account (Basit Oladejo, 9027972545) isn't shown yet:** it needs the bank's name, and prices are in FCFA, so tell me how naira payers should work out the amount (a fixed rate, or a separate naira price).
 
 ### D-038 Unavailable resources are visible but not purchasable
 
@@ -211,11 +223,13 @@ Spec §5 lists availability/status as a filter, which implies unavailable items 
 
 Products, services, courses, community links and announcements are simple published-content reads with no other natural home, so they sit in `catalog/src/content.ts`. Nothing is invented: empty tables show honest empty states.
 
-### D-040 About and Contact copy ⚑
+### D-040 About and Contact copy (resolved 2026-12-12)
 
 - **About** is paraphrased from the spec (§1, §4, §43) and needs your review.
 - **Contact** lists the published community links. There's no contact form, because the spec has no entity for contact messages. Do you want one?
 - The WhatsApp invite in the seed is an unpublished placeholder. **Please provide the real link.**
+
+**Your answer (2026-12-12):** phone +229 01 51 32 45 74, techverseglobalindustry@gmail.com, "Terrain von Tanto Pharmacy, Cotonou", open 24 hours. Contact shows them (and the footer of both public sites), and About is restructured into who we are, what we do, the ecosystem and academic integrity. ⚑ Check the address wording; I kept it as you wrote it.
 
 ### D-041 Receipts are rendered on demand
 
@@ -231,11 +245,13 @@ After a rejection, the order goes back to `PENDING_PAYMENT` with the reason show
 
 Search uses `ILIKE`-style matching on title, description, tags and code, with every filter in the URL and pages of 12. It works without JavaScript and is fine for thousands of resources. Postgres full-text search can come later if needed.
 
-### D-044 Projected events are highlighted until they start, or at most 3 days ⚑
+### D-044 Projected events are highlighted until they start, or at most 3 days (resolved 2026-12-12)
 
 Approved TG Housing events appear on TechVerse with a temporary home-page highlight: a small toast, shown once per browser session. Tell me if you want a different window.
 
 ## TG Housing (Checkpoint 5, 2026-12-09)
+
+**Your answer (2026-12-12):** fine as built.
 
 ### D-045 Listing video through a streaming service ⚑
 
@@ -245,10 +261,12 @@ Listings store a Cloudflare Stream video ID, never a raw MP4 (CLAUDE.md §2). Pl
 
 Receipts (TechVerse and TG Housing) and unit QR posters share one PDF package, so each app doesn't keep its own renderer. It isn't in the original layout, but it's infrastructure with no business rules, so it belongs in `platform`.
 
-### D-047 The request basket lives in the visitor's browser ⚑
+### D-047 The request basket lives in the visitor's browser (resolved 2026-12-12)
 
 - **No account needed:** visitors choose up to five properties (spec §10) and send them as one request. The basket is kept in the browser until then.
 - **No public status page:** request references are sequential and therefore guessable. Staff contact the customer the way they chose, and signed-in customers can see their own requests. **Tell me if you want a tracking link instead.**
+
+**Your answer (2026-12-12):** fine as built.
 
 ### D-048 Agent listings: publishing is the approval, "unconfirmed" until verified
 
@@ -260,17 +278,21 @@ Receipts (TechVerse and TG Housing) and unit QR posters share one PDF package, s
 
 Scanning a QR code identifies the unit. The person creates an account and sends their details, but gets **no tenant role and no tenancy** until a housing admin verifies them (spec §13, §44 C). Approval creates the active tenancy, grants the TG Housing `TENANT` role, and marks the room occupied, all in one transaction. A unit can have only one active tenancy. Re-issuing a unit's QR code invalidates the old poster.
 
-### D-050 Rent due dates ⚑
+### D-050 Rent due dates (resolved 2026-12-12)
 
 Tenancies have a due day (1–28). When a payment is verified, the next due date moves to the first due day after the end of the paid period. Partial payments and arrears balances aren't modelled yet. **Confirm whether rent is always paid by full month.** Overdue tenancies are flagged in admin; reminders run from the next due date (D-064).
+
+**Your answer (2026-12-12):** rent is monthly and depends on when the tenant moved in; tenants may pay several months in advance; no partial payments. **Built:** the tenant picks 1–12 whole months; the server sets the period (from the next due date) and the amount (rent × months), never the browser. Only one payment can await verification at a time. When an admin approves an _existing_ tenant's onboarding, they can set the next rent date, so people who've already paid aren't shown as overdue. ⚑ Twelve months is my cap; tell me if it should be different.
 
 ### D-051 Event approval publishes in one step
 
 "Approve & publish" sets the event to published, records who approved it and when, emits `event.approved` to TechVerse, and highlights it for up to 3 days (never past its start). Rejection requires a reason, which the creator sees; editing a rejected event turns it back into a draft. Country "Other" is stored as `ZZ`.
 
-### D-052 TG Housing payment details come from configuration ⚑
+### D-052 TG Housing payment details come from configuration (resolved 2026-12-12)
 
 The rent payment page shows `HOUSING_PAYMENT_INSTRUCTIONS`. **Please provide TG Housing's real Mobile Money or bank details.**
+
+**Your answer (2026-12-12):** same details as TechVerse (D-037).
 
 ### D-053 TG Housing figures reach TG Management as a snapshot contract
 
@@ -354,3 +376,47 @@ Two Phase 1 features depend on services not yet approved:
 - **Password-reset emails (D-029):** they're logged, not sent.
 
 Both are listed in `infra/DEPLOY.md` under "Before the first deploy".
+
+## Your answers to the launch list (2026-12-12)
+
+### D-066 Staff accounts: admins add each other; a script creates the first one
+
+**Your answer:** there's no overall admin, any admin can do anything, and an admin should be able to create the others. The first admin is Captaink.
+
+- **Team pages:** each app has one. TG Management admins add management admins; TG Housing admins add housing admins and event creators; TechVerse content admins add content admins. Rules live in a new domain package, `packages/domain/staff`, because staff access belongs to no existing domain and auth can't write audit entries. This is a small structural addition: flag it if you'd rather not have it.
+- **How someone gets in:** the admin types a name and email and gets a one-time set-password link (valid 48 hours) to send, with a "Send on WhatsApp" button. No email service is needed. The same button makes a password-reset link for a staff member who's locked out. A new password never turns off two-factor, so a link alone never opens an admin account.
+- **Guard rails:** nobody can remove themselves; the last admin of an app can't be removed; removal ends their sessions at once; every add, removal and link is in the audit log. There's no cap on the number of admins. Event creators are capped at five (spec §9, D-016).
+- **First admin:** `pnpm --filter @techverse/worker bootstrap` (see `infra/DEPLOY.md`) creates the businesses and categories, the WhatsApp link and the first admin, who gets all three admin roles. It refuses to run once TG Management has an admin. Captaink's email is passed when it's run, not stored in the repository.
+
+### D-067 Google sign-in for customers and tenants
+
+**Your answer:** add Google sign-in.
+
+- TechVerse and TG Housing show "Continue with Google" once `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set. TG Management doesn't offer it.
+- **Admins can't use it.** A Google sign-in skips the authenticator code, so anyone whose role needs 2FA (housing and management admins) is refused a Google session and told to use password and code. Adding someone to an admin role also ends any Google session they already had. Both are tested.
+- A Google account with the same email as an existing account joins that account.
+- ⚑ **Needs you:** a Google Cloud OAuth client (free). Until the keys are set, nothing changes. The flow itself can only be tested end to end with real keys.
+
+### D-068 English and French
+
+**Your request:** the website in English and French, with a toggle at the top.
+
+- **Where:** every public page, sign-in screen, customer account, tenant dashboard, rent payment, QR onboarding and error page of TechVerse Global and TG Housing has an EN | FR switch in the header. The choice is remembered for a year.
+- **First visit:** the browser's language decides; if it's neither English nor French, the site starts in French (Benin).
+- **What stays in English for now:** the admin areas (TG Management, housing admin, TechVerse content admin) and the event-creator area, which are internal; and text that staff type in, such as listing titles and project descriptions, which shows as written. ⚑ Tell me if staff screens should be bilingual too.
+- **Notifications** (rent reminders, payment updates) are written in English when they're created, because the tenant's language isn't stored yet. ⚑ Storing each person's language is the next step if you want them in French.
+- **URLs don't change by language**, so pages render per request instead of from a cache. That's simpler, but French pages don't get their own search-engine URLs. Separate `/fr/…` URLs can come later if search matters.
+- ⚑ **Please have a native French speaker read the French text** (in `apps/*/i18n/messages.ts`). I wrote it; a local reader will catch anything that sounds off in Benin.
+
+### D-069 Starting businesses and categories
+
+**Your answer:** you're not sure how to set these up. So the first run creates **TechVerse Global** and **TG Housing**, plus common categories. Income: rent, project/resource sales, training, services, other. Expenses: utilities, internet, repairs, transport, equipment, staff costs, marketing, other. Admins rename, add or deactivate them on the Businesses page as real use shows what you need. Rent and project sales must stay, because payments from the two sites are filed under them.
+
+### D-070 Existing tenants and listings are entered in the app
+
+**Your answer:** TG Housing staff enter listings, and admins set up existing tenants once accounts are ready. Both already work in the admin area. Existing tenants go through the same QR onboarding as new ones; on approval the admin enters their start date, rent, due day and **when their next rent is due**, so they aren't shown as overdue.
+
+### Still open from your answers
+
+- ⚑ **Overdue reminders (D-064):** you wrote reminders should run in the last 10 days: 10, 5 and 3 days before, and on the due day. That's what's built. The spec also asks for an overdue notice; there's one, the day after the due date. Tell me if you'd rather drop it, or repeat it.
+- ⚑ **Naira account (D-037):** needs the bank name and how naira amounts relate to FCFA prices.

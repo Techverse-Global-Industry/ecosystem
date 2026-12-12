@@ -34,6 +34,8 @@ export {
   outcomeFor,
   publicSourceLabel,
   publicAvailabilityLabel,
+  publicAvailability,
+  type PublicAvailability,
   ListingSearch,
   RequestInput,
   ListingInput,

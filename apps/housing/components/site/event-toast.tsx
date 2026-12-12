@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "../../i18n/client.ts";
 import { useEffect, useState } from "react";
 import { CalendarDays, X } from "lucide-react";
 import { AnimatePresence, motion } from "@techverse/ui";
@@ -17,6 +18,7 @@ export function EventToast({
   href: string;
   seconds?: number;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   useEffect(() => {
     const key = `tv-highlight:${href}`;
@@ -30,7 +32,7 @@ export function EventToast({
     <AnimatePresence>
       {open && (
         <motion.aside
-          aria-label="Upcoming event"
+          aria-label={t.home.upcomingEvent}
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 24 }}
@@ -47,7 +49,7 @@ export function EventToast({
           </a>
           <button
             type="button"
-            aria-label="Dismiss"
+            aria-label={t.home.dismiss}
             onClick={() => setOpen(false)}
             className="grid size-9 shrink-0 place-items-center rounded-lg text-text-subtle hover:text-text"
           >

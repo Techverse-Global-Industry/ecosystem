@@ -325,14 +325,14 @@ async function main() {
       },
     ],
   });
-  // Placeholder until the real WhatsApp community link is provided (kept unpublished).
+  // The real TechVerse WhatsApp community invite (given by the owner, 2026-12-12).
   await db.communityLink.create({
     data: {
       label: "TechVerse WhatsApp community",
-      url: "https://chat.whatsapp.com/REPLACE_WITH_REAL_INVITE",
+      url: "https://chat.whatsapp.com/HLcKwvcS1hd1dyIHQQCoTi",
       platform: "whatsapp",
       isPrimary: true,
-      publication: "DRAFT",
+      publication: "PUBLISHED",
     },
   });
 

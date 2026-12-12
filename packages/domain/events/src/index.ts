@@ -19,6 +19,7 @@ export {
   listPublishedHousingEvents,
   getPublishedHousingEvent,
   housingHighlight,
+  registerEventCreator,
 } from "./housing.ts";
 export {
   EventInput,

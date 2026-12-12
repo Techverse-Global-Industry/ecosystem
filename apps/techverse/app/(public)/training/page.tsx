@@ -6,16 +6,19 @@ import { fcfa } from "../../../server/format.ts";
 import { SiteHeader } from "../../../components/site/header.tsx";
 import { PageHeader } from "../../../components/site/page-header.tsx";
 import { db } from "../../../server/db.ts";
+import { getT } from "../../../i18n/server.ts";
 
-export const metadata: Metadata = { title: "Courses & training" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).t.training.title };
+}
 export const revalidate = 300;
 
 export default async function TrainingPage() {
-  const courses = await listCourses(db);
+  const [{ t }, courses] = await Promise.all([getT(), listCourses(db)]);
   return (
     <main>
       <SiteHeader />
-      <PageHeader eyebrow="Training" title="Courses & training" />
+      <PageHeader eyebrow={t.training.eyebrow} title={t.training.title} />
       <div className="mx-auto max-w-5xl px-5 py-10 sm:px-8">
         {courses.length ? (
           <ul className="grid gap-4 sm:grid-cols-2">
@@ -39,7 +42,7 @@ export default async function TrainingPage() {
                     className="self-start"
                     rel="noopener noreferrer"
                   >
-                    Enrol
+                    {t.training.enrol}
                   </ButtonLink>
                 )}
               </li>
@@ -48,11 +51,11 @@ export default async function TrainingPage() {
         ) : (
           <EmptyState
             icon={<GraduationCap className="size-5" />}
-            title="No courses open right now"
-            description="New training programmes are announced in the TechVerse community."
+            title={t.training.emptyTitle}
+            description={t.training.emptyBody}
             action={
               <a href="/community" className="text-sm text-accent hover:underline">
-                Join the community
+                {t.training.join}
               </a>
             }
           />

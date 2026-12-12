@@ -1,5 +1,18 @@
 # Changelog
 
+## Your launch answers: team, Google, English/French, rent (2026-12-12)
+
+- **English and French (D-068):** an EN | FR switch in the header of TechVerse Global and TG Housing. All public pages, sign-in, accounts, the tenant dashboard, rent payment, QR onboarding and error pages are translated. The first visit follows the browser's language, else French. Admin areas stay in English for now.
+- **Team pages (D-066):** in all three apps, admins add and remove each other and hand over access with a one-time set-password link (copy or send on WhatsApp). TG Housing admins also add event creators (max five). New domain package `packages/domain/staff`.
+- **First admin:** `pnpm --filter @techverse/worker bootstrap` creates the businesses, ledger categories, WhatsApp link and the first admin (all three admin roles) on a fresh database, then prints their link (`infra/DEPLOY.md`).
+- **Google sign-in (D-067):** for customers and tenants, switched on by `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`. Admins are refused Google sessions, because they skip the authenticator code.
+- **Rent (D-050):** tenants pay 1–12 whole months at once; the server sets the period and the amount. One payment awaits verification at a time. Approving an existing tenant can set their next rent date.
+- **Marketplace categories:** content admins add and rename departments and categories (`/admin/categories`).
+- **Your details:** MTN MoMo number and account name on the TechVerse order page and the rent page (`MOMO_NUMBER`, `MOMO_ACCOUNT_NAME`); phone, email, office and 24-hour opening on Contact and in both footers; the real WhatsApp community link; About restructured.
+- **Decisions:** D-012, D-015, D-019, D-023, D-030, D-037, D-040, D-044, D-047, D-050 and D-052 resolved with your answers; D-066 to D-070 added. Still open: the overdue reminder, the naira account, and a French read-through.
+- **Tests:** 136 pass, including 8 new staff tests (adding, duplicates, roles, 2FA, last admin, set-password link used once then sign-in), 2 Google tests (admins refused), rent-period tests, multi-month payment end to end, and the bootstrap.
+- **Checked in the browser:** TechVerse and TG Housing in French and English on a 375 px phone (no sideways scrolling); adding a person on the TG Management Team page shows the link and the WhatsApp button.
+
 ## Rent reminders (2026-12-09)
 
 - **D-064 resolved:** spec §42's "reminders can be scheduled" is now met.

@@ -419,10 +419,8 @@ describe("QR onboarding (spec §13, §44 C) and rent (§44 B)", () => {
     const tenant = userActor(person.id, [["HOUSING", "TENANT"]], { label: "New Tenant" });
     const pay = await submitManualRentPayment(db, tenant, {
       tenancyId: tenancy.id,
-      amount: "60000",
+      months: 1,
       paidAt: new Date("2026-12-02T09:00:00Z"),
-      periodStart: "2026-12-01",
-      periodEnd: "2026-12-31",
       method: "MOBILE_MONEY",
       payerReference: "MTN-777",
       evidence: [
@@ -470,14 +468,30 @@ describe("QR onboarding (spec §13, §44 C) and rent (§44 B)", () => {
     // A rejected payment carries its reason back to the tenant.
     const pay2 = await submitManualRentPayment(db, tenant, {
       tenancyId: tenancy.id,
-      amount: "60000",
+      months: 2,
       paidAt: new Date(),
-      periodStart: "2027-01-01",
-      periodEnd: "2027-01-31",
       method: "MOBILE_MONEY",
       payerReference: "MTN-778",
       evidence: [],
     });
+    // Two months in advance: the server sets the period and the amount (D-050).
+    expect(pay2.amount.toFixed(0)).toBe("120000");
+    expect(pay2.periodStart.toISOString().slice(0, 10)).toBe("2027-01-01");
+    expect(pay2.periodEnd.toISOString().slice(0, 10)).toBe("2027-02-28");
+    // No second payment while one is being checked, and only 1–12 whole months.
+    const again = (months: number) =>
+      submitManualRentPayment(db, tenant, {
+        tenancyId: tenancy.id,
+        months,
+        paidAt: new Date(),
+        method: "MOBILE_MONEY",
+        payerReference: null,
+        evidence: [],
+      });
+    await expect(again(1)).rejects.toMatchObject({ code: "PAYMENT_PENDING" });
+    await expect(again(0)).rejects.toMatchObject({ code: "INVALID_MONTHS" });
+    await expect(again(13)).rejects.toMatchObject({ code: "INVALID_MONTHS" });
+    await expect(again(1.5)).rejects.toMatchObject({ code: "INVALID_MONTHS" });
     await deliverAll();
     const t2 = await db.transaction.findFirstOrThrow({ where: { sourceRecordId: pay2.id } });
     await rejectTransaction(db, mgmtAdmin, t2.id, "Reference not on the MTN statement");

@@ -21,7 +21,20 @@ These are launch blockers. Each one is a paid service or account, so each one ne
 4. **Email (D-029):** password-reset emails are written to the notification log but not sent. Choose a provider.
 5. **Worker host and job runner (D-006):** Inngest, or a small always-on Node host running `pnpm --filter @techverse/worker start`.
 6. **Error tracking (D-060):** Sentry or similar. Until then, errors are structured JSON lines in the Vercel and worker logs.
-7. **Real values:** payment instructions (D-037, D-052), the WhatsApp link, and About/Contact copy (D-040).
+7. **Google sign-in (D-067, optional):** a Google Cloud OAuth client. Register `<app URL>/api/auth/callback/google` for TechVerse and TG Housing, then set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in both projects.
+
+## First run on a new database (once per environment)
+
+After `pnpm db:deploy`, create the ledger setup and the first admin. Use the migration (owner) connection string, because the app roles can't create admins:
+
+```bash
+BOOTSTRAP_DATABASE_URL=… pnpm --filter @techverse/worker bootstrap -- \
+  --email <first admin's email> --name "<their name>" \
+  --management-url https://manage.techverseglobal.com \
+  --whatsapp https://chat.whatsapp.com/HLcKwvcS1hd1dyIHQQCoTi
+```
+
+It prints a one-time set-password link (valid 48 hours). Send it to the first admin. They set a password, turn on two-factor, and add everyone else from the **Team** page of each app (D-066). The script refuses to run once TG Management has an admin.
 
 ## Environments
 

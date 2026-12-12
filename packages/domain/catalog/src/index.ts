@@ -22,6 +22,9 @@ export {
   addProjectFile,
   getProjectForAdmin,
   catalogFacets,
+  listTaxonomy,
+  saveDepartment,
+  saveProjectCategory,
 } from "./service.ts";
 export {
   listProducts,

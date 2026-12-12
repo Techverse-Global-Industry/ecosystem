@@ -67,7 +67,7 @@ export default async function Onboarding() {
                 action={reviewOnboardingAction}
                 submit="Verify & link tenancy"
                 size="sm"
-                className="grid gap-2 rounded-xl bg-surface-2 p-3 sm:grid-cols-3 sm:items-end"
+                className="grid gap-2 rounded-xl bg-surface-2 p-3 sm:grid-cols-2 sm:items-end"
               >
                 <input type="hidden" name="onboardingId" value={o.id} />
                 <input type="hidden" name="decision" value="approve" />
@@ -93,6 +93,14 @@ export default async function Onboarding() {
                 </Field>
                 <Field label="Due day">
                   {({ id }) => <Input id={id} name="dueDay" inputMode="numeric" defaultValue="1" />}
+                </Field>
+                <Field
+                  label="Next rent due"
+                  hint="Existing tenants only. Leave blank for new ones."
+                >
+                  {({ id, describedBy }) => (
+                    <Input id={id} name="nextDueDate" type="date" aria-describedby={describedBy} />
+                  )}
                 </Field>
               </ActionForm>
               <ActionForm

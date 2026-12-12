@@ -57,22 +57,33 @@ export function publicSourceLabel(p: {
       : "Not yet verified";
 }
 
+export type PublicAvailability = "AVAILABLE" | "UNAVAILABLE" | "OCCUPIED" | "TO_CONFIRM";
+
+/** What the public may be told: an unconfirmed agent listing is never shown as simply "available". */
+export function publicAvailability(
+  a: Availability,
+  source: "DIRECT" | "AGENT",
+  verification: "VERIFIED" | "UNCONFIRMED",
+): PublicAvailability {
+  if (
+    a === "PENDING_VERIFICATION" ||
+    (source === "AGENT" && verification === "UNCONFIRMED" && a === "AVAILABLE")
+  )
+    return "TO_CONFIRM";
+  return a;
+}
+
 export function publicAvailabilityLabel(
   a: Availability,
   source: "DIRECT" | "AGENT",
   verification: "VERIFIED" | "UNCONFIRMED",
 ) {
-  if (
-    a === "PENDING_VERIFICATION" ||
-    (source === "AGENT" && verification === "UNCONFIRMED" && a === "AVAILABLE")
-  )
-    return "Availability to be confirmed";
   return {
     AVAILABLE: "Available",
     UNAVAILABLE: "Unavailable",
     OCCUPIED: "Occupied",
-    PENDING_VERIFICATION: "Availability to be confirmed",
-  }[a];
+    TO_CONFIRM: "Availability to be confirmed",
+  }[publicAvailability(a, source, verification)];
 }
 
 export const LISTING_PAGE_SIZE = 12;

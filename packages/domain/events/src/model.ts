@@ -23,7 +23,7 @@ export type EventInput = z.infer<typeof EventInput>;
 
 export class EventError extends Error {
   constructor(
-    readonly code: "NOT_FOUND" | "WRONG_STATE" | "INVALID_INPUT" | "IN_PAST",
+    readonly code: "NOT_FOUND" | "WRONG_STATE" | "INVALID_INPUT" | "IN_PAST" | "LIMIT_REACHED",
     message: string,
   ) {
     super(message);

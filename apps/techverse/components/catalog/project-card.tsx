@@ -1,6 +1,7 @@
 import { ArrowUpRight, BookOpen } from "lucide-react";
 import { Badge } from "@techverse/ui";
-import { LEVEL_LABEL } from "@techverse/domain-catalog";
+import type { LEVEL_LABEL } from "@techverse/domain-catalog";
+import { getT } from "../../i18n/server.ts";
 import { fcfa } from "../../server/format.ts";
 
 type Card = {
@@ -15,7 +16,8 @@ type Card = {
   category: { name: string };
 };
 
-export function ProjectCard({ p }: { p: Card }) {
+export async function ProjectCard({ p }: { p: Card }) {
+  const { t } = await getT();
   const unavailable = p.status !== "AVAILABLE";
   return (
     <article className="group relative flex h-full flex-col gap-4 overflow-hidden rounded-2xl border border-border bg-surface p-5 transition-[border-color,transform] duration-[var(--duration-base)] hover:-translate-y-1 hover:border-accent/40">
@@ -35,7 +37,7 @@ export function ProjectCard({ p }: { p: Card }) {
         </a>
       </h3>
       <p className="text-sm text-text-muted">
-        {p.department.name} · {LEVEL_LABEL[p.level]}
+        {p.department.name} · {t.levels[p.level] ?? p.level}
       </p>
       {p.tags.length > 0 && (
         <ul className="flex flex-wrap gap-1.5">
@@ -54,10 +56,10 @@ export function ProjectCard({ p }: { p: Card }) {
           {fcfa(p.price)}
         </span>
         {unavailable ? (
-          <Badge>Unavailable</Badge>
+          <Badge>{t.projects.unavailable}</Badge>
         ) : (
           <span className="inline-flex items-center gap-1 text-sm font-medium text-accent">
-            Details{" "}
+            {t.projects.details}{" "}
             <ArrowUpRight
               className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
               aria-hidden="true"

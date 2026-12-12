@@ -55,7 +55,22 @@ export {
   ForgotPasswordForm,
   ResetPasswordForm,
   EnableTwoFactor,
+  GoogleButton,
   type AuthResult,
   type EnrolmentData,
 } from "./auth/forms.tsx";
 export { ServiceWorkerRegistration } from "./pwa/service-worker.tsx";
+export { TeamManager, type TeamMember, type TeamState } from "./staff/team-manager.tsx";
+export {
+  LOCALES,
+  LOCALE_COOKIE,
+  DEFAULT_LOCALE,
+  isLocale,
+  resolveLocale,
+  fmt,
+  intlLocale,
+  type Locale,
+} from "./i18n/locale.ts";
+export { LocaleProvider, useLocale, useUiText } from "./i18n/provider.tsx";
+export { LanguageToggle } from "./i18n/language-toggle.tsx";
+export { UI_TEXT, type UiText } from "./i18n/ui-text.ts";

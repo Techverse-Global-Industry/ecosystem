@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { nextCookies } from "better-auth/next-js";
 import { createAppAuth, getActor } from "@techverse/platform-auth";
 import { db } from "./db.ts";
-import { env } from "./env.ts";
+import { env, googleSignIn } from "./env.ts";
 
 export const APP = "TECHVERSE" as const;
 
@@ -13,6 +13,7 @@ export const auth = createAppAuth({
   db,
   secret: env.BETTER_AUTH_SECRET,
   baseURL: env.BETTER_AUTH_URL,
+  google: googleSignIn,
   plugins: [nextCookies()],
 });
 

@@ -1,6 +1,7 @@
 "use client";
 import { useState, type ReactNode } from "react";
 import { Play } from "lucide-react";
+import { useLocale, useUiText } from "../i18n/provider.tsx";
 import { cn } from "../cn.ts";
 import { useMediaPolicy } from "../hooks/use-media-policy.ts";
 import { useInView } from "../hooks/use-in-view.ts";
@@ -107,6 +108,7 @@ export function PropertyCard({
   action,
   className,
 }: PropertyCardProps) {
+  const ui = useUiText();
   const policy = useMediaPolicy();
   const [active, setActive] = useState(false);
   const canPreview = Boolean(video) && !policy.reducedMotion;
@@ -156,7 +158,7 @@ export function PropertyCard({
             className="absolute right-3 bottom-3 inline-flex h-9 items-center gap-1.5 rounded-full bg-black/55 px-3 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-black/70"
           >
             <Play className="size-3.5 fill-current" aria-hidden="true" />
-            {active ? "Playing" : "Video tour"}
+            {active ? ui.playing : ui.videoTour}
           </button>
         )}
       </div>
@@ -198,7 +200,7 @@ export function PropertyCard({
                   : "border-border text-text hover:border-accent hover:text-accent",
               )}
             >
-              {selected ? "In your request" : "Add to request"}
+              {selected ? ui.inRequest : ui.addToRequest}
             </button>
           )}
         </div>
@@ -208,5 +210,5 @@ export function PropertyCard({
 }
 
 function VerificationOnMedia({ verified }: { verified: boolean }) {
-  return <VerificationBadge verified={verified} onMedia />;
+  return <VerificationBadge verified={verified} onMedia locale={useLocale()} />;
 }

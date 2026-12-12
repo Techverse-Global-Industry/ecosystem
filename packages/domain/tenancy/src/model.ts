@@ -33,12 +33,14 @@ export interface EvidenceUpload {
   sizeBytes: number;
 }
 
+/** Rent is paid in whole months, one or several in advance (D-050). */
+export const MAX_MONTHS_PER_PAYMENT = 12;
+
 export interface SubmitManualRentPaymentInput {
   tenancyId: string;
-  amount: string;
+  /** How many whole months this payment covers, starting at the next due date. */
+  months: number;
   paidAt: Date;
-  periodStart: string; // YYYY-MM-DD
-  periodEnd: string; // YYYY-MM-DD
   method: "MOBILE_MONEY" | "BANK_TRANSFER" | "CASH";
   payerReference: string | null;
   evidence: EvidenceUpload[];
@@ -72,8 +74,26 @@ export const ApproveOnboardingInput = z.object({
   startDate: z.iso.date(),
   rentAmount: z.string().regex(/^\d{1,16}(\.\d{1,2})?$/, "Enter the rent in FCFA"),
   dueDay: z.number().int().min(1).max(28),
+  /** Existing tenants: when their next rent is due (they've paid up to the day before). */
+  nextDueDate: z.iso.date().optional(),
 });
 export type ApproveOnboardingInput = z.infer<typeof ApproveOnboardingInput>;
+
+/**
+ * The period a payment of `months` whole months covers, starting on `start`:
+ * 1 Jan + 1 month → 1–31 Jan; 15 Jan + 2 months → 15 Jan–14 Mar (UTC dates).
+ */
+export function rentPeriod(start: Date, months: number): { start: Date; end: Date } {
+  const end = new Date(
+    Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + months, start.getUTCDate() - 1),
+  );
+  return { start, end };
+}
+
+/** Where the next payment starts: the next due date, or the first due day from the start date. */
+export function nextPeriodStart(t: { nextDueDate: Date | null; startDate: Date; dueDay: number }) {
+  return t.nextDueDate ?? nextDueDateAfter(new Date(t.startDate.getTime() - 86_400_000), t.dueDay);
+}
 
 /** First due date strictly after `after`, on `dueDay` of a month (UTC dates). */
 export function nextDueDateAfter(after: Date, dueDay: number): Date {

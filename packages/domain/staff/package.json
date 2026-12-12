@@ -1,0 +1,27 @@
+{
+  "name": "@techverse/domain-staff",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Staff accounts: admins add and remove each other's access, and issue set-password links.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@techverse/platform-audit": "workspace:*",
+    "@techverse/platform-auth": "workspace:*",
+    "@techverse/platform-db": "workspace:*",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@techverse/config": "workspace:*",
+    "@techverse/testing": "workspace:*",
+    "@types/node": "^22.0.0",
+    "vitest": "^3.2.0",
+    "typescript": "~5.9.3"
+  }
+}

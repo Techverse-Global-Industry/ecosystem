@@ -6,12 +6,12 @@ import { currentActor } from "../auth.ts";
 import { db } from "../db.ts";
 import { storage } from "../storage.ts";
 import { str, toFormState, type FormState } from "./form.ts";
+import { getT } from "../../i18n/server.ts";
 
 export async function payRentAction(_p: FormState, f: FormData): Promise<FormState> {
   const actor = await currentActor();
   const files = f.getAll("evidence").filter((x): x is File => x instanceof File && x.size > 0);
-  if (files.length === 0)
-    return { fieldErrors: { evidence: "Attach a screenshot or receipt of the payment." } };
+  if (files.length === 0) return { fieldErrors: { evidence: (await getT()).t.pay.attach } };
   const stored: { storageKey: string; contentType: string; sizeBytes: number }[] = [];
   for (const file of files.slice(0, 3)) {
     const bytes = new Uint8Array(await file.arrayBuffer());
@@ -24,12 +24,10 @@ export async function payRentAction(_p: FormState, f: FormData): Promise<FormSta
   try {
     await submitManualRentPayment(db, actor, {
       tenancyId: str(f, "tenancyId"),
-      amount: str(f, "amount").replace(/[\s\u202f.,]/g, ""),
+      months: Number(str(f, "months")),
       paidAt: new Date(
         `${str(f, "paidOn") || new Date().toISOString().slice(0, 10)}T12:00:00+01:00`,
       ),
-      periodStart: str(f, "periodStart"),
-      periodEnd: str(f, "periodEnd"),
       method: str(f, "method") as "MOBILE_MONEY",
       payerReference: str(f, "payerReference") || null,
       evidence: stored,

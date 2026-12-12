@@ -1,23 +1,26 @@
 import type { Metadata } from "next";
 import { ChevronLeft, ChevronRight, SearchX, SlidersHorizontal } from "lucide-react";
-import { Button, EmptyState, Field, Input, Select, cn } from "@techverse/ui";
-import { PROPERTY_TYPES, TYPE_LABEL, searchListings } from "@techverse/domain-property";
+import { Button, EmptyState, Field, Input, Select, cn, fmt } from "@techverse/ui";
+import { PROPERTY_TYPES, searchListings } from "@techverse/domain-property";
+import { getT } from "../../../i18n/server.ts";
 import { currentActor } from "../../../server/auth.ts";
 import { db } from "../../../server/db.ts";
 import { SiteHeader } from "../../../components/site/header.tsx";
 import { ListingCard } from "../../../components/listings/listing-card.tsx";
 
-export const metadata: Metadata = {
-  title: "Listings",
-  description: "Homes, rooms, service apartments and land in Benin.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return { title: t.listings.title, description: t.listings.description };
+}
 
 export default async function ListingsPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const r = await searchListings(db, await currentActor(), await searchParams);
+  const [{ t }, actor, sp] = await Promise.all([getT(), currentActor(), searchParams]);
+  const m = t.listings;
+  const r = await searchListings(db, actor, sp);
   const p = r.params;
   const href = (page: number) => {
     const q = new URLSearchParams(
@@ -39,21 +42,16 @@ export default async function ListingsPage({
     <main>
       <SiteHeader />
       <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8">
-        <h1 className="font-display text-display-sm font-bold tracking-tight">Listings</h1>
+        <h1 className="font-display text-display-sm font-bold tracking-tight">{m.title}</h1>
         <form method="get" action="/listings" role="search" className="mt-6 flex flex-col gap-3">
           <div className="flex gap-2">
             <div className="flex-1">
               <label htmlFor="q" className="sr-only">
-                Search
+                {m.search}
               </label>
-              <Input
-                id="q"
-                name="q"
-                defaultValue={p.q ?? ""}
-                placeholder="Neighbourhood, city or listing code"
-              />
+              <Input id="q" name="q" defaultValue={p.q ?? ""} placeholder={m.searchPlaceholder} />
             </div>
-            <Button type="submit">Search</Button>
+            <Button type="submit">{m.search}</Button>
           </div>
           <details
             className="rounded-2xl border border-border bg-surface"
@@ -68,25 +66,25 @@ export default async function ListingsPage({
             )}
           >
             <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 text-sm font-semibold">
-              <SlidersHorizontal className="size-4" /> Filters
+              <SlidersHorizontal className="size-4" /> {m.filters}
             </summary>
             <div className="grid gap-3 border-t border-border p-4 sm:grid-cols-2 lg:grid-cols-4">
-              <Field label="Type">
+              <Field label={m.type}>
                 {({ id }) => (
                   <Select id={id} name="type" defaultValue={p.type ?? ""}>
-                    <option value="">Any type</option>
-                    {PROPERTY_TYPES.map((t) => (
-                      <option key={t} value={t}>
-                        {TYPE_LABEL[t]}
+                    <option value="">{m.anyType}</option>
+                    {PROPERTY_TYPES.map((ty) => (
+                      <option key={ty} value={ty}>
+                        {t.types[ty] ?? ty}
                       </option>
                     ))}
                   </Select>
                 )}
               </Field>
-              <Field label="City">
+              <Field label={m.city}>
                 {({ id }) => (
                   <Select id={id} name="city" defaultValue={p.city ?? ""}>
-                    <option value="">Any city</option>
+                    <option value="">{m.anyCity}</option>
                     {r.cities.map((c) => (
                       <option key={c.city} value={c.city}>
                         {c.city} ({c.count})
@@ -95,7 +93,7 @@ export default async function ListingsPage({
                   </Select>
                 )}
               </Field>
-              <Field label="Min price (F)">
+              <Field label={m.minPrice}>
                 {({ id }) => (
                   <Input
                     id={id}
@@ -105,7 +103,7 @@ export default async function ListingsPage({
                   />
                 )}
               </Field>
-              <Field label="Max price (F)">
+              <Field label={m.maxPrice}>
                 {({ id }) => (
                   <Input
                     id={id}
@@ -115,7 +113,7 @@ export default async function ListingsPage({
                   />
                 )}
               </Field>
-              <Field label="Bedrooms (min)">
+              <Field label={m.bedroomsMin}>
                 {({ id }) => (
                   <Input
                     id={id}
@@ -125,20 +123,20 @@ export default async function ListingsPage({
                   />
                 )}
               </Field>
-              <Field label="Availability">
+              <Field label={m.availability}>
                 {({ id }) => (
                   <Select id={id} name="availability" defaultValue={p.availability}>
-                    <option value="available">Available or to confirm</option>
-                    <option value="all">Include unavailable</option>
+                    <option value="available">{m.availableOrConfirm}</option>
+                    <option value="all">{m.includeUnavailable}</option>
                   </Select>
                 )}
               </Field>
-              <Field label="Sort">
+              <Field label={m.sort}>
                 {({ id }) => (
                   <Select id={id} name="sort" defaultValue={p.sort}>
-                    <option value="newest">Newest</option>
-                    <option value="price-asc">Price: low to high</option>
-                    <option value="price-desc">Price: high to low</option>
+                    <option value="newest">{m.newest}</option>
+                    <option value="price-asc">{m.priceAsc}</option>
+                    <option value="price-desc">{m.priceDesc}</option>
                   </Select>
                 )}
               </Field>
@@ -150,24 +148,24 @@ export default async function ListingsPage({
                   defaultChecked={p.verified}
                   className="size-5 accent-[var(--tv-accent)]"
                 />{" "}
-                Verified only
+                {m.verifiedOnly}
               </label>
               <div className="flex gap-2 sm:col-span-2 lg:col-span-4">
                 <Button type="submit" variant="secondary">
-                  Apply filters
+                  {m.apply}
                 </Button>
                 <a
                   href="/listings"
                   className="inline-flex h-11 items-center px-3 text-sm text-text-muted hover:text-text"
                 >
-                  Reset
+                  {m.reset}
                 </a>
               </div>
             </div>
           </details>
         </form>
         <p className="mt-6 text-sm text-text-muted" aria-live="polite">
-          {r.total === 1 ? "1 listing" : `${r.total} listings`}
+          {r.total === 1 ? m.one : fmt(m.many, { n: r.total })}
         </p>
         {r.items.length ? (
           <ul className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -181,17 +179,17 @@ export default async function ListingsPage({
           <EmptyState
             className="mt-4"
             icon={<SearchX className="size-5" />}
-            title="No listings match"
-            description="Try another area or remove a filter."
+            title={m.noMatchTitle}
+            description={m.noMatchBody}
             action={
               <a href="/listings" className="text-sm text-accent hover:underline">
-                Clear filters
+                {m.clear}
               </a>
             }
           />
         )}
         {r.pages > 1 && (
-          <nav aria-label="Pages" className="mt-8 flex items-center justify-center gap-2">
+          <nav aria-label={m.pages} className="mt-8 flex items-center justify-center gap-2">
             <a
               href={r.page > 1 ? href(r.page - 1) : undefined}
               aria-disabled={r.page <= 1}
@@ -200,10 +198,10 @@ export default async function ListingsPage({
                 r.page <= 1 && "pointer-events-none opacity-40",
               )}
             >
-              <ChevronLeft className="size-4" /> Previous
+              <ChevronLeft className="size-4" /> {m.previous}
             </a>
             <span className="px-3 text-sm text-text-muted">
-              Page {r.page} of {r.pages}
+              {fmt(m.pageOf, { page: r.page, pages: r.pages })}
             </span>
             <a
               href={r.page < r.pages ? href(r.page + 1) : undefined}
@@ -213,7 +211,7 @@ export default async function ListingsPage({
                 r.page >= r.pages && "pointer-events-none opacity-40",
               )}
             >
-              Next <ChevronRight className="size-4" />
+              {m.next} <ChevronRight className="size-4" />
             </a>
           </nav>
         )}

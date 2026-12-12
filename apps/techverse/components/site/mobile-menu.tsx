@@ -2,9 +2,11 @@
 import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
 import { AnimatePresence, motion } from "@techverse/ui";
+import { useT } from "../../i18n/client.ts";
 import { NAV } from "./nav.ts";
 
 export function MobileMenu({ account }: { account: { href: string; label: string } }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
@@ -16,17 +18,17 @@ export function MobileMenu({ account }: { account: { href: string; label: string
     <>
       <button
         type="button"
-        aria-label="Open menu"
+        aria-label={t.nav.openMenu}
         aria-expanded={open}
         onClick={() => setOpen(true)}
-        className="grid size-11 place-items-center rounded-lg text-text md:hidden"
+        className="grid size-11 place-items-center rounded-lg text-text lg:hidden"
       >
         <Menu className="size-5" />
       </button>
       <AnimatePresence>
         {open && (
           <motion.div
-            className="fixed inset-0 z-50 bg-bg/95 backdrop-blur-xl md:hidden"
+            className="fixed inset-0 z-50 bg-bg/95 backdrop-blur-xl lg:hidden"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -34,15 +36,20 @@ export function MobileMenu({ account }: { account: { href: string; label: string
             <div className="flex items-center justify-end p-3">
               <button
                 type="button"
-                aria-label="Close menu"
+                aria-label={t.nav.closeMenu}
                 onClick={() => setOpen(false)}
                 className="grid size-11 place-items-center rounded-lg"
               >
                 <X className="size-5" />
               </button>
             </div>
-            <nav aria-label="Main" className="flex flex-col gap-1 px-6">
-              {[...NAV, { href: "/contact", label: "Contact" }, account].map((l, i) => (
+            <nav aria-label={t.nav.main} className="flex flex-col gap-1 px-6">
+              {[
+                ...NAV.map((n) => ({ href: n.href, label: t.nav[n.key] })),
+                { href: "/services", label: t.nav.services },
+                { href: "/contact", label: t.nav.contact },
+                account,
+              ].map((l, i) => (
                 <motion.a
                   key={l.href}
                   href={l.href}

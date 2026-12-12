@@ -3,30 +3,35 @@ import { AuthShell } from "@techverse/ui";
 import { Brand } from "../../../components/brand.tsx";
 import { SignUp } from "../../../components/auth/sign-up.tsx";
 import { safeNext } from "../../../server/safe-next.ts";
+import { googleSignIn } from "../../../server/env.ts";
+import { getT } from "../../../i18n/server.ts";
 
-export const metadata: Metadata = { title: "Create account" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).t.auth.signUpTitle };
+}
 
 /** Used by QR onboarding: an account first, then details for verification (spec §44 C). */
 export default async function Page({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
-  const next = safeNext((await searchParams).next, "/welcome");
+  const [{ t }, sp] = await Promise.all([getT(), searchParams]);
+  const next = safeNext(sp.next, "/welcome");
   return (
     <AuthShell
       brand={<Brand />}
-      title="Create your account"
-      subtitle="For tenants moving into a TG Housing property."
+      title={t.auth.signUpTitle}
+      subtitle={t.auth.signUpLead}
       footer={
         <>
-          Already have an account?{" "}
+          {t.auth.haveAccount}{" "}
           <a
             className="text-accent hover:underline"
             href={`/sign-in?next=${encodeURIComponent(next)}`}
           >
-            Sign in
+            {t.auth.signInLink}
           </a>
         </>
       }
     >
-      <SignUp next={next} />
+      <SignUp next={next} google={Boolean(googleSignIn)} />
     </AuthShell>
   );
 }

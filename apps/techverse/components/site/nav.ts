@@ -1,8 +1,10 @@
-export const NAV = [
-  { href: "/projects", label: "Projects" },
-  { href: "/products", label: "Products" },
-  { href: "/training", label: "Training" },
-  { href: "/events", label: "Events" },
-  { href: "/community", label: "Community" },
-  { href: "/about", label: "About" },
-] as const;
+import type { Messages } from "../../i18n/messages.ts";
+
+export const NAV: { href: string; key: keyof Messages["nav"] }[] = [
+  { href: "/projects", key: "projects" },
+  { href: "/products", key: "products" },
+  { href: "/training", key: "training" },
+  { href: "/events", key: "events" },
+  { href: "/community", key: "community" },
+  { href: "/about", key: "about" },
+];

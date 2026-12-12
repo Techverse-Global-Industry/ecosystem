@@ -44,6 +44,9 @@ importers:
       '@techverse/domain-property':
         specifier: workspace:*
         version: link:../../packages/domain/property
+      '@techverse/domain-staff':
+        specifier: workspace:*
+        version: link:../../packages/domain/staff
       '@techverse/domain-tenancy':
         specifier: workspace:*
         version: link:../../packages/domain/tenancy
@@ -126,6 +129,9 @@ importers:
       '@techverse/domain-ops':
         specifier: workspace:*
         version: link:../../packages/domain/ops
+      '@techverse/domain-staff':
+        specifier: workspace:*
+        version: link:../../packages/domain/staff
       '@techverse/platform-auth':
         specifier: workspace:*
         version: link:../../packages/platform/auth
@@ -205,6 +211,9 @@ importers:
       '@techverse/domain-events':
         specifier: workspace:*
         version: link:../../packages/domain/events
+      '@techverse/domain-staff':
+        specifier: workspace:*
+        version: link:../../packages/domain/staff
       '@techverse/platform-auth':
         specifier: workspace:*
         version: link:../../packages/platform/auth
@@ -287,9 +296,15 @@ importers:
       '@techverse/domain-ledger':
         specifier: workspace:*
         version: link:../../packages/domain/ledger
+      '@techverse/domain-staff':
+        specifier: workspace:*
+        version: link:../../packages/domain/staff
       '@techverse/domain-tenancy':
         specifier: workspace:*
         version: link:../../packages/domain/tenancy
+      '@techverse/platform-audit':
+        specifier: workspace:*
+        version: link:../../packages/platform/audit
       '@techverse/platform-auth':
         specifier: workspace:*
         version: link:../../packages/platform/auth
@@ -507,6 +522,37 @@ importers:
       '@techverse/platform-outbox':
         specifier: workspace:*
         version: link:../../platform/outbox
+      zod:
+        specifier: ^4.1.0
+        version: 4.6.7
+    devDependencies:
+      '@techverse/config':
+        specifier: workspace:*
+        version: link:../../config
+      '@techverse/testing':
+        specifier: workspace:*
+        version: link:../../testing
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.7
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^3.2.0
+        version: 3.2.7(@types/node@22.20.7)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.15)
+
+  packages/domain/staff:
+    dependencies:
+      '@techverse/platform-audit':
+        specifier: workspace:*
+        version: link:../../platform/audit
+      '@techverse/platform-auth':
+        specifier: workspace:*
+        version: link:../../platform/auth
+      '@techverse/platform-db':
+        specifier: workspace:*
+        version: link:../../platform/db
       zod:
         specifier: ^4.1.0
         version: 4.6.7
