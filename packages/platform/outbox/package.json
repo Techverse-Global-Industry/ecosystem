@@ -17,7 +17,7 @@
   },
   "devDependencies": {
     "@techverse/config": "workspace:*",
-    "@types/node": "^22.0.0",
+    "@types/node": "^26.6.11",
     "vitest": "^3.2.0",
     "typescript": "~5.9.3"
   }
