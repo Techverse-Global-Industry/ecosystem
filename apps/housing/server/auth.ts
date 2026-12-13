@@ -3,6 +3,7 @@ import { cache } from "react";
 import { headers } from "next/headers";
 import { nextCookies } from "better-auth/next-js";
 import { createAppAuth, getActor } from "@techverse/platform-auth";
+import { mailerFromEnv } from "@techverse/platform-notifications";
 import { db } from "./db.ts";
 import { env, googleSignIn } from "./env.ts";
 
@@ -14,6 +15,7 @@ export const auth = createAppAuth({
   secret: env.BETTER_AUTH_SECRET,
   baseURL: env.BETTER_AUTH_URL,
   google: googleSignIn,
+  mailer: mailerFromEnv(),
   plugins: [nextCookies()],
 });
 

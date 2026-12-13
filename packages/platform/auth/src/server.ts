@@ -6,6 +6,11 @@ import type { Db, LoginOutcome } from "@techverse/platform-db";
 import { ROLES_REQUIRING_2FA, type AppKey } from "./actor.ts";
 import { hashPassword, verifyPassword } from "./password.ts";
 import {
+  passwordResetEmail,
+  recipientLocale,
+  type Mailer,
+} from "@techverse/platform-notifications";
+import {
   COOKIE_PREFIX,
   LOCKOUT,
   MIN_PASSWORD_LENGTH,
@@ -23,6 +28,8 @@ export interface AppAuthOptions {
   baseURL: string;
   /** Called with password-reset links. Until an email provider is chosen it is logged (D-029). */
   sendPasswordReset?: (data: { email: string; url: string }) => Promise<void>;
+  /** Sends reset emails (D-073). Without one, they're only logged (D-029). */
+  mailer?: Mailer | null;
   /** Framework plugins from the app (e.g. nextCookies()). */
   plugins?: BetterAuthPlugin[];
   /** Lifetime of password-reset links (default 30 minutes; staff set-up links use longer). */
@@ -37,6 +44,11 @@ export interface AppAuthOptions {
 }
 
 const SIGN_IN = "/sign-in/email";
+const APP_NAME: Record<AppKey, string> = {
+  TECHVERSE: "TechVerse Global",
+  HOUSING: "TG Housing",
+  MANAGEMENT: "TG Management",
+};
 const VERIFY_TOTP = "/two-factor/verify-totp";
 const VERIFY_BACKUP = "/two-factor/verify-backup-code";
 /** Paths that end a social (OAuth) sign-in by creating a session. */
@@ -127,7 +139,8 @@ export function createAppAuth(opts: AppAuthOptions) {
       password: { hash: hashPassword, verify: verifyPassword },
       sendResetPassword: async ({ user, url }) => {
         if (opts.sendPasswordReset) return opts.sendPasswordReset({ email: user.email, url });
-        await db.notification.create({
+        // Every notification is logged (spec §16); the link itself never is.
+        const log = await db.notification.create({
           data: {
             app,
             recipientUserId: user.id,
@@ -140,6 +153,33 @@ export function createAppAuth(opts: AppAuthOptions) {
             status: "SCHEDULED",
           },
         });
+        if (!opts.mailer) return;
+        const minutes = Math.round((opts.resetTokenTtlSeconds ?? 60 * 30) / 60);
+        const msg = passwordResetEmail(await recipientLocale(db, user.id), {
+          appName: APP_NAME[app],
+          url,
+          minutes,
+        });
+        try {
+          const sent = await opts.mailer.send({ to: user.email, ...msg });
+          await db.notification.update({
+            where: { id: log.id },
+            data: {
+              status: "SENT",
+              sentAt: new Date(),
+              deliveryResult: `sent ${sent.messageId}`.slice(0, 200),
+            },
+          });
+        } catch (e) {
+          // Same answer to the visitor either way (never reveals whether the email exists).
+          await db.notification.update({
+            where: { id: log.id },
+            data: {
+              status: "FAILED",
+              deliveryResult: String((e as Error).message ?? e).slice(0, 200),
+            },
+          });
+        }
       },
     },
     rateLimit: {

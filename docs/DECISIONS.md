@@ -163,7 +163,7 @@ Better Auth (the master prompt's first choice) owns the security-critical mechan
 - **Lockout and logging.** 5 failed passwords lock the account for 15 minutes. Every attempt is written to `LoginActivity`, including unknown emails, lockouts, no-access refusals and 2FA failures.
 - **Migration** `auth_better_auth` copies existing password hashes into `Account` before dropping the old columns.
 
-### D-029 Password reset emails are logged, not sent ⚑
+### D-029 Password reset emails are logged, not sent (superseded by D-073)
 
 No email provider is chosen yet. Reset requests create a `platform.Notification` (EMAIL, SCHEDULED) but no email is sent. **Choosing an email provider is a paid-service decision for you.** Until then, reset works only through the logged link in development.
 
@@ -451,3 +451,15 @@ It uses the Chrome already installed (no browser download). Each test signs in a
 ### D-066 addendum: what the staff package is
 
 You asked what `packages/domain/staff` is. It's the code behind the **Team** pages: adding and removing staff, the set-password links, and the rules (equal admins, can't remove yourself, never zero admins, five event creators at most). It sits next to the other business-rule packages (ledger, tenancy, …) instead of inside an app, so all three apps share one tested set of rules. You don't need to do anything with it.
+
+### D-073 Password-reset emails through Gmail until the domain exists
+
+**Your answer (2026-12-13):** you can't buy the domain yet, so emails go through the TechVerse Gmail account (techverseglobalindustry@gmail.com) for now.
+
+- **How:** one SMTP sender (`platform/notifications`, nodemailer) set by `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` and `MAIL_FROM` in each app. Gmail needs 2-step verification and an **app password**; you paste it into the settings yourself.
+- **Switching later:** Resend and Postmark offer SMTP too, so moving to `no-reply@techverseglobal.com` is a settings change, not code.
+- **What's sent:** the reset link in the person's language (their saved language, else French), valid 30 minutes, usable once.
+- **What's logged:** every reset is in the notification log as SENT or FAILED with the provider's answer. The link itself is never stored. The visitor sees the same message whether or not the email exists or the send worked.
+- **Limits:** Gmail allows about 500 emails a day, which is plenty for password resets. Mail from a Gmail address can land in spam more often than mail from your own domain.
+- **No password set:** emails are only logged, as before (D-029). Admins can still make reset links from the Team pages.
+- ⚑ **Needs you:** the Gmail app password, in `.env.local` locally and in each Vercel project. Not in chat.

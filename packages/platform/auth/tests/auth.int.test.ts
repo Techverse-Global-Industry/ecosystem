@@ -444,3 +444,66 @@ describe("language preference (D-068)", () => {
     await expect(db.user.update({ where: { id: u.id }, data: { locale: "de" } })).rejects.toThrow(); // only en/fr (database check)
   });
 });
+
+describe("password-reset emails (D-073)", () => {
+  const request = (a: AppAuth, email: string) =>
+    a.handler(
+      new Request(`${ORIGIN.HOUSING}/api/auth/request-password-reset`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: ORIGIN.HOUSING },
+        body: JSON.stringify({ email, redirectTo: "/reset-password" }),
+      }),
+    );
+  const user = async (locale: "en" | "fr" | null) =>
+    db.user.create({
+      data: { email: `reset-${randomUUID()}@example.test`, displayName: "Reset", locale },
+    });
+  const lastLog = (userId: string) =>
+    db.notification.findFirstOrThrow({
+      where: { recipientUserId: userId, type: "auth.password-reset" },
+      orderBy: { createdAt: "desc" },
+    });
+
+  it("sends the link in the person's language and logs it as sent, without the link", async () => {
+    const sent: { to: string; subject: string; text: string }[] = [];
+    const a = createAppAuth({
+      app: "HOUSING",
+      db,
+      secret: "test-secret-".padEnd(48, "x"),
+      baseURL: ORIGIN.HOUSING,
+      disableRateLimit: true,
+      mailer: { send: async (m) => (sent.push(m), { messageId: "test-1" }) },
+    });
+    const fr = await user("fr");
+    expect((await request(a, fr.email)).status).toBe(200);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.to).toBe(fr.email);
+    expect(sent[0]!.subject).toBe("Réinitialiser votre mot de passe TG Housing");
+    expect(sent[0]!.text).toContain(`${ORIGIN.HOUSING}/api/auth/reset-password/`);
+    const log = await lastLog(fr.id);
+    expect(log).toMatchObject({ status: "SENT", channel: "EMAIL" });
+    expect(log.body).not.toContain("reset-password/"); // the token never lands in the log
+
+    const en = await user("en");
+    await request(a, en.email);
+    expect(sent[1]!.subject).toBe("Reset your TG Housing password");
+  });
+
+  it("records a failed send, and the visitor sees the same answer", async () => {
+    const a = createAppAuth({
+      app: "HOUSING",
+      db,
+      secret: "test-secret-".padEnd(48, "x"),
+      baseURL: ORIGIN.HOUSING,
+      disableRateLimit: true,
+      mailer: {
+        send: async () => {
+          throw new Error("Invalid login: 535 bad credentials");
+        },
+      },
+    });
+    const u = await user(null);
+    expect((await request(a, u.email)).status).toBe(200);
+    expect(await lastLog(u.id)).toMatchObject({ status: "FAILED" });
+  });
+});

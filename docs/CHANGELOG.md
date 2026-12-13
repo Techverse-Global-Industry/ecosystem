@@ -1,5 +1,12 @@
 # Changelog
 
+## Password-reset emails through Gmail (2026-12-13)
+
+- **D-073:** password-reset emails are sent through an SMTP connection. It's set up for the TechVerse Gmail account now and can switch to Resend or Postmark later by changing settings only.
+- The email is in the person's language. Each send is logged as SENT or FAILED, and the reset link is never stored.
+- Settings: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` (added to `infra/env/*.env.example`). Without a password, emails are only logged, as before.
+- Tests: 5 for the sender and templates, 2 for the reset flow (sent in French or English; a failure is recorded).
+
 ## Naira payments, bilingual staff screens, language-aware notifications, browser tests (2026-12-13)
 
 - **Naira (D-071):**

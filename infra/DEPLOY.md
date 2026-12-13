@@ -18,7 +18,7 @@ These are launch blockers. Each one is a paid service or account, so each one ne
 1. **Database host:** Neon or Supabase, in `eu-central-1` (Frankfurt). Point-in-time recovery must be on for prod.
 2. **Vercel team:** three projects. Their functions run in `fra1` (`vercel.json`), next to the database.
 3. **File storage (D-036):** the apps only have the local-disk driver today. Vercel's disk is temporary, so payment evidence, tenant documents and project files would be lost. An R2 (S3-compatible) adapter must be added and tested before launch.
-4. **Email (D-029):** password-reset emails are written to the notification log but not sent. Choose a provider.
+4. **Email (D-073):** sent through the TechVerse Gmail account until the domain exists. Set `SMTP_PASSWORD` (a Gmail app password) in each project. Later switch to Resend or Postmark by changing the SMTP settings.
 5. **Worker host and job runner (D-006):** Inngest, or a small always-on Node host running `pnpm --filter @techverse/worker start`.
 6. **Error tracking (D-060):** Sentry or similar. Until then, errors are structured JSON lines in the Vercel and worker logs.
 7. **Google sign-in (D-067, optional):** a Google Cloud OAuth client. Register `<app URL>/api/auth/callback/google` for TechVerse and TG Housing, then set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in both projects.

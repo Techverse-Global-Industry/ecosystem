@@ -17,6 +17,7 @@
     "@techverse/platform-contracts": "workspace:*",
     "@techverse/platform-db": "workspace:*",
     "@techverse/platform-documents": "workspace:*",
+    "@techverse/platform-notifications": "workspace:*",
     "@techverse/platform-payments": "workspace:*",
     "@techverse/platform-storage": "workspace:*",
     "@techverse/ui": "workspace:*",

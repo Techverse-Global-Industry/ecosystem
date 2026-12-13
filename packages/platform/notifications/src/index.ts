@@ -65,3 +65,13 @@ export interface NotificationChannelAdapter {
   channel: NotificationChannel;
   send(to: string, body: string): Promise<{ providerMessageId: string } | { error: string }>;
 }
+
+export {
+  mailerFromEnv,
+  smtpMailer,
+  smtpSettingsFromEnv,
+  passwordResetEmail,
+  type Mailer,
+  type EmailMessage,
+  type SmtpSettings,
+} from "./email.ts";
