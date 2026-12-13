@@ -4,10 +4,12 @@ import { writeAudit } from "@techverse/platform-audit";
 import { ensure, systemActor, type Actor } from "@techverse/platform-auth";
 import type {
   DeliveredEvent,
+  ExchangeRateSetV1,
   PaymentRejectedV1,
   PaymentVerifiedV1,
 } from "@techverse/platform-contracts";
 import { notify } from "@techverse/platform-notifications";
+import { convertUp, coversAmount } from "@techverse/platform-payments";
 import { z } from "zod";
 import type { Consumer } from "@techverse/platform-outbox";
 import {
@@ -159,10 +161,27 @@ export async function submitOrderPayment(db: Db, actor: Actor, raw: SubmitPaymen
     );
     if (order.status !== "PENDING_PAYMENT")
       throw new CatalogError("WRONG_STATE", "This order isn’t waiting for a payment.");
-    if (!sameAmount(order.amount, input.amount))
+    // Naira payments (D-071): the order stays in FCFA; the naira sent must cover it at today's rate.
+    let foreign: { amount: string; currency: "NGN"; rate: string } | null = null;
+    if (input.currency === "NGN") {
+      const fx = await tx.tvExchangeRate.findUnique({
+        where: { base_quote: { base: order.currency, quote: "NGN" } },
+      });
+      if (!fx)
+        throw new CatalogError("NOT_AVAILABLE", "Naira payments aren’t available right now.");
+      const rate = fx.rate.toFixed(6);
+      if (!coversAmount(input.amount, order.amount.toFixed(2), rate))
+        throw new CatalogError(
+          "AMOUNT_MISMATCH",
+          `At today’s rate, send at least ₦${convertUp(order.amount.toFixed(2), rate)}.`,
+          { naira: convertUp(order.amount.toFixed(2), rate) },
+        );
+      foreign = { amount: input.amount, currency: "NGN", rate };
+    } else if (!sameAmount(order.amount, input.amount))
       throw new CatalogError(
         "AMOUNT_MISMATCH",
         `The amount must be exactly ${order.amount.toFixed(0)} ${order.currency}.`,
+        { amount: order.amount.toFixed(0) },
       );
 
     const payment = await tx.projectPayment.create({
@@ -171,7 +190,10 @@ export async function submitOrderPayment(db: Db, actor: Actor, raw: SubmitPaymen
         submittedById: order.customerId,
         amount: order.amount,
         currency: order.currency,
-        method: input.method,
+        paidCurrency: foreign?.currency ?? null,
+        paidAmount: foreign?.amount ?? null,
+        exchangeRate: foreign?.rate ?? null,
+        method: foreign ? "BANK_TRANSFER" : input.method,
         reference: input.payerReference,
         status: "PENDING_VERIFICATION",
         evidence: {
@@ -190,7 +212,12 @@ export async function submitOrderPayment(db: Db, actor: Actor, raw: SubmitPaymen
       action: "project_payment.submitted",
       targetType: "ProjectPayment",
       targetId: payment.id,
-      after: { order: order.reference, amount: payment.amount.toFixed(2), method: payment.method },
+      after: {
+        order: order.reference,
+        amount: payment.amount.toFixed(2),
+        method: payment.method,
+        ...(foreign && { paid: `${foreign.amount} NGN`, rate: foreign.rate }),
+      },
     });
     await publishPaymentSubmitted(tx, {
       paymentId: payment.id,
@@ -199,8 +226,14 @@ export async function submitOrderPayment(db: Db, actor: Actor, raw: SubmitPaymen
       kind: "PROJECT_SALE",
       money: { amount: payment.amount.toFixed(2), currency: payment.currency },
       paidAt: payment.createdAt.toISOString(),
-      method: input.method,
+      method: payment.method,
       payerReference: input.payerReference,
+      foreign: foreign
+        ? {
+            money: { amount: Number(foreign.amount).toFixed(2), currency: "NGN" },
+            rate: foreign.rate,
+          }
+        : null,
       payer: {
         userId: order.customerId,
         displayName: order.customer.displayName,
@@ -377,6 +410,10 @@ export async function applyPaymentVerified(tx: Tx, p: PaymentVerifiedV1) {
     type: "catalog.payment.verified",
     title: "Payment confirmed",
     body: `Your payment for “${order.project.title}” was confirmed. Your download is ready and receipt ${receipt.receiptNumber} is available.`,
+    fr: {
+      title: "Paiement confirmé",
+      body: `Votre paiement pour « ${order.project.title} » est confirmé. Votre téléchargement est prêt et le reçu ${receipt.receiptNumber} est disponible.`,
+    },
     related: { type: "Order", id: order.id },
   });
 }
@@ -418,6 +455,10 @@ export async function applyPaymentRejected(tx: Tx, p: PaymentRejectedV1) {
     type: "catalog.payment.rejected",
     title: "Payment not confirmed",
     body: `We couldn’t confirm your payment for “${payment.order.project.title}”: ${p.reason}. You can submit the payment details again.`,
+    fr: {
+      title: "Paiement non confirmé",
+      body: `Nous n’avons pas pu confirmer votre paiement pour « ${payment.order.project.title} » : ${p.reason}. Vous pouvez renvoyer les détails du paiement.`,
+    },
     related: { type: "Order", id: payment.orderId },
   });
 }
@@ -599,3 +640,39 @@ export async function saveProjectCategory(
     return saved;
   });
 }
+
+// ----------------------------------------------------------------- naira rate (D-071)
+
+/** The current naira rate for showing prices, or null when TG Management hasn't set one. */
+export async function nairaRate(db: Db) {
+  const fx = await db.tvExchangeRate.findUnique({
+    where: { base_quote: { base: "XOF", quote: "NGN" } },
+  });
+  return fx ? { rate: fx.rate.toFixed(6), effectiveAt: fx.effectiveAt } : null;
+}
+
+/** Outbox consumer: exchange-rate.set → TechVerse's copy of the current rate. */
+export const catalogRateConsumer: Consumer = {
+  name: "catalog.exchange-rate",
+  handles: ["exchange-rate.set"],
+  async handle(tx, event) {
+    if (event.type !== "exchange-rate.set") return;
+    const p = event.payload as ExchangeRateSetV1;
+    const at = new Date(p.effectiveAt);
+    const current = await tx.tvExchangeRate.findUnique({
+      where: { base_quote: { base: p.base, quote: p.quote } },
+    });
+    if (current && current.effectiveAt >= at) return; // an older rate arriving late
+    await tx.tvExchangeRate.upsert({
+      where: { base_quote: { base: p.base, quote: p.quote } },
+      create: {
+        base: p.base,
+        quote: p.quote,
+        rate: p.rate,
+        effectiveAt: at,
+        sourceEventId: event.id,
+      },
+      update: { rate: p.rate, effectiveAt: at, sourceEventId: event.id },
+    });
+  },
+};

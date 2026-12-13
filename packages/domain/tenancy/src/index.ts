@@ -3,7 +3,7 @@
  * receipts and documents. This file is the ONLY public entry point of the package.
  */
 export * as policies from "./policies.ts";
-export { submitManualRentPayment } from "./service.ts";
+export { submitManualRentPayment, housingNairaRate, housingRateConsumer } from "./service.ts";
 export {
   issueUnitQr,
   resolveQr,

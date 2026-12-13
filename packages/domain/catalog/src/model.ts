@@ -52,7 +52,9 @@ export type SearchParams = z.infer<typeof SearchParams>;
 export const SubmitPaymentInput = z.object({
   orderId: z.string().uuid(),
   method: z.enum(["MOBILE_MONEY", "BANK_TRANSFER"]),
-  amount: z.string().regex(/^\d{1,16}(\.\d{1,2})?$/, "Enter the amount in FCFA, e.g. 15000"),
+  /** XOF: paid in FCFA (Mobile Money). NGN: paid in naira to the Nigerian account (D-071). */
+  currency: z.enum(["XOF", "NGN"]).default("XOF"),
+  amount: z.string().regex(/^\d{1,16}(\.\d{1,2})?$/, "Enter the amount you sent, e.g. 15000"),
   payerReference: z
     .string()
     .trim()
@@ -69,7 +71,7 @@ export const SubmitPaymentInput = z.object({
     .min(1, "Attach a screenshot or receipt of the payment")
     .max(3),
 });
-export type SubmitPaymentInput = z.infer<typeof SubmitPaymentInput>;
+export type SubmitPaymentInput = z.input<typeof SubmitPaymentInput>;
 
 export const ProjectInput = z.object({
   title: z.string().trim().min(5).max(160),
@@ -106,6 +108,8 @@ export class CatalogError extends Error {
       | "INVALID_INPUT"
       | "DUPLICATE",
     message: string,
+    /** Values behind the message, so apps can show it in the visitor's language. */
+    readonly params: Record<string, string> = {},
   ) {
     super(message);
     this.name = "CatalogError";

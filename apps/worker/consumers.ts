@@ -4,9 +4,9 @@ import {
   incomingPaymentsConsumer,
   receiptLinksConsumer,
 } from "@techverse/domain-ledger";
-import { catalogPaymentResultsConsumer } from "@techverse/domain-catalog";
+import { catalogPaymentResultsConsumer, catalogRateConsumer } from "@techverse/domain-catalog";
 import { eventProjectionConsumer } from "@techverse/domain-events";
-import { rentPaymentResultsConsumer } from "@techverse/domain-tenancy";
+import { housingRateConsumer, rentPaymentResultsConsumer } from "@techverse/domain-tenancy";
 
 /**
  * Every outbox consumer, wired here (the worker is the only place that knows
@@ -19,4 +19,6 @@ export const consumers: readonly Consumer[] = [
   eventProjectionConsumer, // event.approved (TG Housing) → TechVerse event
   rentPaymentResultsConsumer, // payment.verified/rejected (TG Housing) → rent receipt, next due date
   housingSnapshotConsumer, // housing.snapshot → TG Management dashboard (occupancy, overdue rent)
+  catalogRateConsumer, // exchange-rate.set → TechVerse's naira rate (D-071)
+  housingRateConsumer, // exchange-rate.set → TG Housing's naira rate (D-071)
 ];

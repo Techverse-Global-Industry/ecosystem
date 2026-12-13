@@ -428,3 +428,19 @@ describe("Google sign-in (D-067)", () => {
     });
   });
 });
+
+describe("language preference (D-068)", () => {
+  it("is saved on the account, and set at sign-in only when unset", async () => {
+    const { saveUserLocale, rememberLocaleIfUnset } = await import("../src/index.ts");
+    const u = await db.user.create({
+      data: { email: `lang-${randomUUID()}@example.test`, displayName: "Lang" },
+    });
+    await rememberLocaleIfUnset(db, u.id, "en");
+    expect((await db.user.findUniqueOrThrow({ where: { id: u.id } })).locale).toBe("en");
+    await rememberLocaleIfUnset(db, u.id, "fr"); // already chosen: unchanged
+    expect((await db.user.findUniqueOrThrow({ where: { id: u.id } })).locale).toBe("en");
+    await saveUserLocale(db, u.id, "fr"); // the toggle always wins
+    expect((await db.user.findUniqueOrThrow({ where: { id: u.id } })).locale).toBe("fr");
+    await expect(db.user.update({ where: { id: u.id }, data: { locale: "de" } })).rejects.toThrow(); // only en/fr (database check)
+  });
+});

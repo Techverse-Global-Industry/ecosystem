@@ -1,18 +1,10 @@
 "use client";
+import { useT } from "../../i18n/client.ts";
 import { useActionState, useRef } from "react";
-import { Select } from "@techverse/ui";
+import { STATUS_LABELS, Select, useLocale } from "@techverse/ui";
 import { assignTaskAction, moveTaskAction } from "../../server/actions/planning.ts";
 import type { FormState } from "../../server/actions/form.ts";
 
-const LABEL: Record<string, string> = {
-  BACKLOG: "Backlog",
-  PLANNED: "Planned",
-  IN_PROGRESS: "In progress",
-  BLOCKED: "Blocked",
-  REVIEW: "Review",
-  COMPLETED: "Completed",
-  CANCELLED: "Cancelled",
-};
 const OPEN = ["BACKLOG", "PLANNED", "IN_PROGRESS", "BLOCKED", "REVIEW", "COMPLETED", "CANCELLED"];
 
 /** Status and assignee pickers that save on change (with a button for no-JS). */
@@ -27,6 +19,8 @@ export function TaskControls({
   assigneeId: string | null;
   admins: { id: string; name: string }[];
 }) {
+  const m = useT().planning;
+  const LABEL = STATUS_LABELS[useLocale()];
   const [moveState, move, moving] = useActionState<FormState, FormData>(moveTaskAction, null);
   const [assignState, assign, assigning] = useActionState<FormState, FormData>(
     assignTaskAction,
@@ -41,7 +35,8 @@ export function TaskControls({
       <form ref={mf} action={move} className="flex flex-col gap-1">
         <input type="hidden" name="id" value={id} />
         <label htmlFor={`st-${id}`} className="text-xs font-medium text-text-muted">
-          Status{closed && " (reopen to backlog)"}
+          {m.status}
+          {closed && m.reopen}
         </label>
         <Select
           id={`st-${id}`}
@@ -64,13 +59,13 @@ export function TaskControls({
           </p>
         )}
         <noscript>
-          <button type="submit">Move</button>
+          <button type="submit">{m.move}</button>
         </noscript>
       </form>
       <form ref={af} action={assign} className="flex flex-col gap-1">
         <input type="hidden" name="id" value={id} />
         <label htmlFor={`as-${id}`} className="text-xs font-medium text-text-muted">
-          Responsible
+          {m.responsible}
         </label>
         <Select
           id={`as-${id}`}
@@ -81,7 +76,7 @@ export function TaskControls({
           onChange={() => af.current?.requestSubmit()}
           className="h-10"
         >
-          <option value="">Unassigned</option>
+          <option value="">{m.unassigned}</option>
           {admins.map((a) => (
             <option key={a.id} value={a.id}>
               {a.name}
@@ -94,7 +89,7 @@ export function TaskControls({
           </p>
         )}
         <noscript>
-          <button type="submit">Assign</button>
+          <button type="submit">{m.assign}</button>
         </noscript>
       </form>
     </div>

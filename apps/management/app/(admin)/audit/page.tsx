@@ -1,7 +1,8 @@
+import { getT } from "../../../i18n/server.ts";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Filter, ShieldCheck } from "lucide-react";
-import { Badge, Button, ButtonLink, Input, Select } from "@techverse/ui";
+import { Badge, Button, ButtonLink, Input, Select, fmt } from "@techverse/ui";
 import { listAudit } from "@techverse/domain-ledger";
 import { PageHeader } from "../../../components/shell/page-header.tsx";
 import { auditHref, auditLabel } from "../../../server/audit-labels.ts";
@@ -9,7 +10,9 @@ import { db } from "../../../server/db.ts";
 import { dateTime, withParams } from "../../../server/format.ts";
 import { requirePageRole } from "../../../server/guard.ts";
 
-export const metadata: Metadata = { title: "Audit trail" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).t.auditPage.title };
+}
 
 const short = (v: unknown) => {
   if (v === null || v === undefined) return null;
@@ -25,17 +28,18 @@ export default async function AuditPage({
 }) {
   const actor = await requirePageRole(["MANAGEMENT_ADMIN"], "/audit");
   const sp = await searchParams;
+  const { t, locale } = await getT();
+  const m = t.auditPage;
   const f = { app: sp.app, action: sp.action, target: sp.target, page: Number(sp.page) || 1 };
   const r = await listAudit(db, actor, f);
   const lbl = "text-2xs font-medium uppercase tracking-wide text-text-subtle";
   return (
     <div className="mx-auto max-w-7xl">
       <PageHeader
-        title="Audit trail"
+        title={m.title}
         description={
           <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="size-4 text-success" /> Append-only across all three systems ·{" "}
-            {r.total} entries
+            <ShieldCheck className="size-4 text-success" /> {fmt(m.lead, { n: r.total })}
           </span>
         }
       />
@@ -45,21 +49,31 @@ export default async function AuditPage({
         className="mb-5 grid grid-cols-2 gap-3 rounded-xl border border-border bg-surface p-3 sm:grid-cols-4"
       >
         <label className="flex flex-col gap-1">
-          <span className={lbl}>System</span>
+          <span className={lbl}>{m.system}</span>
           <Select name="app" defaultValue={f.app ?? ""} className="h-10">
-            <option value="">All systems</option>
+            <option value="">{m.allSystems}</option>
             <option value="MANAGEMENT">TG Management</option>
             <option value="HOUSING">TG Housing</option>
             <option value="TECHVERSE">TechVerse Global</option>
           </Select>
         </label>
         <label className="flex flex-col gap-1">
-          <span className={lbl}>Action contains</span>
-          <Input name="action" defaultValue={f.action} placeholder="verified" className="h-10" />
+          <span className={lbl}>{m.actionContains}</span>
+          <Input
+            name="action"
+            defaultValue={f.action}
+            placeholder={m.actionPlaceholder}
+            className="h-10"
+          />
         </label>
         <label className="flex flex-col gap-1">
-          <span className={lbl}>Record type or ID</span>
-          <Input name="target" defaultValue={f.target} placeholder="Transaction" className="h-10" />
+          <span className={lbl}>{m.target}</span>
+          <Input
+            name="target"
+            defaultValue={f.target}
+            placeholder={m.targetPlaceholder}
+            className="h-10"
+          />
         </label>
         <div className="flex items-end gap-2">
           <Button
@@ -68,10 +82,10 @@ export default async function AuditPage({
             className="h-10 flex-1"
             icon={<Filter className="size-4" />}
           >
-            Apply
+            {t.common.apply}
           </Button>
           <ButtonLink href="/audit" size="sm" variant="ghost" className="h-10">
-            Clear
+            {t.common.clear}
           </ButtonLink>
         </div>
       </form>
@@ -84,14 +98,14 @@ export default async function AuditPage({
               className="grid gap-1 px-4 py-3 text-sm md:grid-cols-[10rem_1fr]"
             >
               <div className="text-xs text-text-subtle">
-                <time dateTime={a.occurredAt.toISOString()}>{dateTime(a.occurredAt)}</time>
+                <time dateTime={a.occurredAt.toISOString()}>{dateTime(a.occurredAt, locale)}</time>
                 <Badge tone="neutral" className="ml-2 md:ml-0 md:mt-1">
                   {a.app.toLowerCase()}
                 </Badge>
               </div>
               <div className="min-w-0">
                 <p>
-                  <span className="font-medium">{a.actorLabel}</span> {auditLabel(a.action)}{" "}
+                  <span className="font-medium">{a.actorLabel}</span> {auditLabel(a.action, t)}{" "}
                   <span className="text-text-subtle">· {a.targetType} </span>
                   {href ? (
                     <Link href={href} className="font-mono text-xs text-accent hover:underline">
@@ -107,18 +121,18 @@ export default async function AuditPage({
                 {(a.before || a.after) && (
                   <details className="mt-1">
                     <summary className="cursor-pointer text-xs text-text-subtle hover:text-text">
-                      Before / after
+                      {m.beforeAfter}
                     </summary>
                     <dl className="mt-1 grid gap-1 font-mono text-2xs break-all text-text-muted">
                       {a.before != null && (
                         <div>
-                          <dt className="inline text-danger">before </dt>
+                          <dt className="inline text-danger">{m.before} </dt>
                           <dd className="inline">{short(a.before)}</dd>
                         </div>
                       )}
                       {a.after != null && (
                         <div>
-                          <dt className="inline text-success">after </dt>
+                          <dt className="inline text-success">{m.after} </dt>
                           <dd className="inline">{short(a.after)}</dd>
                         </div>
                       )}
@@ -130,13 +144,13 @@ export default async function AuditPage({
           );
         })}
         {r.rows.length === 0 && (
-          <li className="px-4 py-8 text-center text-sm text-text-muted">No entries match.</li>
+          <li className="px-4 py-8 text-center text-sm text-text-muted">{m.noMatch}</li>
         )}
       </ol>
       {r.pages > 1 && (
-        <nav aria-label="Pages" className="mt-4 flex items-center justify-between text-sm">
+        <nav aria-label={t.common.pages} className="mt-4 flex items-center justify-between text-sm">
           <span className="text-text-muted">
-            Page {r.page} of {r.pages}
+            {fmt(t.common.pageOf, { page: r.page, pages: r.pages })}
           </span>
           <span className="flex gap-2">
             {r.page > 1 && (
@@ -145,7 +159,7 @@ export default async function AuditPage({
                 variant="secondary"
                 href={withParams("/audit", { ...f, page: r.page - 1 })}
               >
-                Newer
+                {t.common.newer}
               </ButtonLink>
             )}
             {r.page < r.pages && (
@@ -154,7 +168,7 @@ export default async function AuditPage({
                 variant="secondary"
                 href={withParams("/audit", { ...f, page: r.page + 1 })}
               >
-                Older
+                {t.common.older}
               </ButtonLink>
             )}
           </span>

@@ -25,6 +25,8 @@ const reminders = () =>
 beforeAll(async () => {
   db = createDb(testDatabaseUrl());
   t = await createActiveTenancy(db, { rent: "75000" });
+  // This tenant reads in English; a French reader is checked below (D-068).
+  await db.user.update({ where: { id: t.user.id }, data: { locale: "en" } });
   await db.tenancy.update({
     where: { id: t.tenancy.id },
     data: { nextDueDate: new Date("2027-03-15") },
@@ -53,6 +55,21 @@ describe("rent reminders", () => {
       title: "Rent due in 10 days",
     });
     expect(rows[0]!.body).toContain("75 000 F");
+  });
+
+  it("writes the reminder in the tenant's language (French when they chose it or never chose)", async () => {
+    const fr = await createActiveTenancy(db, { rent: "50000" });
+    await db.tenancy.update({
+      where: { id: fr.tenancy.id },
+      data: { nextDueDate: new Date("2027-03-15") },
+    });
+    await rentReminders(db, at("2027-03-05"));
+    const [row] = await db.notification.findMany({
+      where: { relatedType: "Tenancy", relatedId: fr.tenancy.id },
+    });
+    expect(row?.title).toBe("Loyer dû dans 10 jours");
+    expect(row?.body).toContain("50 000 F");
+    expect(row?.body).toContain("15 mars");
   });
 
   it("after a missed day it sends the current stage, not a burst of old ones", async () => {

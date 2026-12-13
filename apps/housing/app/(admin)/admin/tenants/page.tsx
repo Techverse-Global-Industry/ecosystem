@@ -1,3 +1,4 @@
+import { getT } from "../../../../i18n/server.ts";
 import type { Metadata } from "next";
 import { StatusBadge } from "@techverse/ui";
 import { listRentReminderLog, listTenanciesForAdmin } from "@techverse/domain-tenancy";
@@ -5,7 +6,9 @@ import { db } from "../../../../server/db.ts";
 import { dateTime, fcfa, shortDate } from "../../../../server/format.ts";
 import { requirePageRole } from "../../../../server/guard.ts";
 
-export const metadata: Metadata = { title: "Tenants" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).t.admin.tenants };
+}
 
 export default async function Tenants() {
   const actor = await requirePageRole(["HOUSING_ADMIN"], "/admin/tenants");
@@ -14,22 +17,22 @@ export default async function Tenants() {
     listRentReminderLog(db, actor),
   ]);
   const today = new Date(new Date().toDateString());
+  const { t: msg, locale } = await getT();
+  const a = msg.admin;
   return (
     <div className="max-w-6xl">
-      <h1 className="font-display text-2xl font-bold">Tenants</h1>
-      <p className="text-sm text-text-muted">
-        Rent payments are verified in TG Management; receipts are issued here automatically.
-      </p>
+      <h1 className="font-display text-2xl font-bold">{a.tenants}</h1>
+      <p className="text-sm text-text-muted">{a.tenantsLead}</p>
       <div className="mt-6 overflow-x-auto rounded-2xl border border-border bg-surface">
         <table className="w-full text-sm">
           <thead className="text-left text-xs text-text-subtle uppercase">
             <tr>
-              <th className="px-4 py-3">Tenant</th>
-              <th className="px-4 py-3">Unit</th>
-              <th className="px-4 py-3 text-right">Rent</th>
-              <th className="px-4 py-3">Next due</th>
-              <th className="hidden px-4 py-3 md:table-cell">Last payment</th>
-              <th className="px-4 py-3">Status</th>
+              <th className="px-4 py-3">{a.tenantCol}</th>
+              <th className="px-4 py-3">{a.unit}</th>
+              <th className="px-4 py-3 text-right">{a.rentCol}</th>
+              <th className="px-4 py-3">{a.nextDueCol}</th>
+              <th className="hidden px-4 py-3 md:table-cell">{a.lastPayment}</th>
+              <th className="px-4 py-3">{a.status}</th>
             </tr>
           </thead>
           <tbody>
@@ -47,14 +50,14 @@ export default async function Tenants() {
                   </td>
                   <td className="px-4 py-3 text-right tabular">{fcfa(t.rentAmount)}</td>
                   <td className={`px-4 py-3 ${overdue ? "font-semibold text-danger" : ""}`}>
-                    {t.nextDueDate ? shortDate(t.nextDueDate) : "—"}
-                    {overdue && " · overdue"}
+                    {t.nextDueDate ? shortDate(t.nextDueDate, locale) : "—"}
+                    {overdue && a.overdue}
                   </td>
                   <td className="hidden px-4 py-3 md:table-cell">
                     {t.payments[0] ? (
                       <StatusBadge status={t.payments[0].status} />
                     ) : (
-                      <span className="text-text-muted">none</span>
+                      <span className="text-text-muted">{a.noneLower}</span>
                     )}
                   </td>
                   <td className="px-4 py-3">
@@ -66,7 +69,7 @@ export default async function Tenants() {
             {rows.length === 0 && (
               <tr>
                 <td colSpan={6} className="px-4 py-8 text-center text-text-muted">
-                  No tenancies yet.
+                  {a.noTenancies}
                 </td>
               </tr>
             )}
@@ -76,29 +79,25 @@ export default async function Tenants() {
 
       <section className="mt-10" aria-labelledby="reminders">
         <h2 id="reminders" className="font-display text-lg font-bold">
-          Rent reminders
+          {a.reminders}
         </h2>
-        <p className="text-sm text-text-muted">
-          Sent automatically 10, 5 and 3 days before the due date, on the due date and once when
-          overdue. Skipped while a payment is awaiting verification. In-app for now; SMS once a
-          provider is chosen.
-        </p>
+        <p className="text-sm text-text-muted">{a.remindersLead}</p>
         <div className="relative mt-4 overflow-x-auto rounded-2xl border border-border bg-surface">
           <table className="w-full text-sm">
             <thead className="text-left text-xs text-text-subtle uppercase">
               <tr>
-                <th className="px-4 py-3">Sent</th>
-                <th className="px-4 py-3">Tenant</th>
-                <th className="px-4 py-3">Reminder</th>
-                <th className="hidden px-4 py-3 sm:table-cell">Channel</th>
-                <th className="px-4 py-3">Result</th>
+                <th className="px-4 py-3">{a.sent}</th>
+                <th className="px-4 py-3">{a.tenantCol}</th>
+                <th className="px-4 py-3">{a.reminder}</th>
+                <th className="hidden px-4 py-3 sm:table-cell">{a.channel}</th>
+                <th className="px-4 py-3">{a.resultCol}</th>
               </tr>
             </thead>
             <tbody>
               {reminders.map((r) => (
                 <tr key={r.id} className="border-t border-border">
                   <td className="px-4 py-3 whitespace-nowrap">
-                    {dateTime(r.sentAt ?? r.createdAt)}
+                    {dateTime(r.sentAt ?? r.createdAt, locale)}
                   </td>
                   <td className="px-4 py-3">
                     {r.tenant ?? "—"}
@@ -106,20 +105,20 @@ export default async function Tenants() {
                       <p className="font-mono text-xs text-text-subtle">{r.tenancyReference}</p>
                     )}
                   </td>
-                  <td className="px-4 py-3">{STAGE_LABEL[r.stage] ?? r.stage}</td>
+                  <td className="px-4 py-3">{a.stage[r.stage] ?? r.stage}</td>
                   <td className="hidden px-4 py-3 sm:table-cell">
-                    {r.channel === "IN_APP" ? "In-app" : r.channel}
+                    {r.channel === "IN_APP" ? a.inApp : r.channel}
                   </td>
                   <td className="px-4 py-3">
                     <StatusBadge status={r.status} />
-                    {r.readAt && <p className="text-xs text-text-muted">read</p>}
+                    {r.readAt && <p className="text-xs text-text-muted">{a.read}</p>}
                   </td>
                 </tr>
               ))}
               {reminders.length === 0 && (
                 <tr>
                   <td colSpan={5} className="px-4 py-8 text-center text-text-muted">
-                    No reminders sent yet.
+                    {a.noReminders}
                   </td>
                 </tr>
               )}
@@ -130,11 +129,3 @@ export default async function Tenants() {
     </div>
   );
 }
-
-const STAGE_LABEL: Record<string, string> = {
-  d10: "10 days before",
-  d5: "5 days before",
-  d3: "3 days before",
-  due: "Due today",
-  overdue: "Overdue",
-};

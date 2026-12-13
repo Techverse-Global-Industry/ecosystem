@@ -1,3 +1,4 @@
+import { getT } from "../../../../i18n/server.ts";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { FileText } from "lucide-react";
@@ -9,7 +10,9 @@ import { db } from "../../../../server/db.ts";
 import { fileSize } from "../../../../server/format.ts";
 import { requirePageRole } from "../../../../server/guard.ts";
 
-export const metadata: Metadata = { title: "Edit project" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).t.admin.editProject };
+}
 
 export default async function EditProject({
   params,
@@ -24,18 +27,20 @@ export default async function EditProject({
   const { project, facets } = await getProjectForAdmin(db, actor, id);
   if (!project) notFound();
   const saved = (await searchParams).saved;
+  const { t, locale } = await getT();
+  const a = t.admin;
   return (
     <main>
       <SiteHeader />
       <div className="mx-auto max-w-3xl px-5 py-10 sm:px-8">
         <a href="/admin/projects" className="text-sm text-text-muted hover:text-text">
-          ← Projects
+          {a.back}
         </a>
         <h1 className="mt-3 font-display text-2xl font-semibold">{project.title}</h1>
         <p className="font-mono text-xs text-text-subtle">
           {project.code} ·{" "}
           <a className="text-accent hover:underline" href={`/projects/${project.slug}`}>
-            view public page
+            {a.viewPublic}
           </a>
         </p>
         {saved && (
@@ -43,7 +48,7 @@ export default async function EditProject({
             role="status"
             className="mt-4 rounded-lg bg-success-soft px-3 py-2 text-sm text-success"
           >
-            Saved.
+            {a.saved}
           </p>
         )}
         <section
@@ -51,21 +56,21 @@ export default async function EditProject({
           aria-labelledby="files"
         >
           <h2 id="files" className="font-semibold">
-            Files
+            {a.files}
           </h2>
           <ul className="mt-3 divide-y divide-border">
             {project.files.map((f) => (
               <li key={f.id} className="flex items-center gap-3 py-2 text-sm">
                 <FileText className="size-4 text-text-muted" />
                 <span className="flex-1 truncate">{f.fileName}</span>
-                <span className="text-xs text-text-subtle">{fileSize(f.sizeBytes)}</span>
+                <span className="text-xs text-text-subtle">{fileSize(f.sizeBytes, locale)}</span>
                 <a className="text-accent hover:underline" href={`/files/${f.id}`}>
-                  Download
+                  {a.download}
                 </a>
               </li>
             ))}
             {project.files.length === 0 && (
-              <li className="py-2 text-sm text-text-muted">No files yet.</li>
+              <li className="py-2 text-sm text-text-muted">{a.noFiles}</li>
             )}
           </ul>
           <div className="mt-4">

@@ -1,3 +1,4 @@
+import { getT } from "../../i18n/server.ts";
 import type { Metadata } from "next";
 import { Plus } from "lucide-react";
 import { ButtonLink, EmptyState, StatusBadge } from "@techverse/ui";
@@ -8,27 +9,27 @@ import { requirePageRole } from "../../server/guard.ts";
 import { SiteHeader } from "../../components/site/header.tsx";
 import { SignOutButton } from "../../components/auth/sign-out-button.tsx";
 
-export const metadata: Metadata = { title: "My events" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).t.creator.title };
+}
 
 /** Event creators: events only — no access to tenants or finance (spec §9). */
 export default async function CreatorHome() {
   const actor = await requirePageRole(["EVENT_CREATOR"], "/creator");
-  const events = await listMyEvents(db, actor);
+  const [events, { t, locale }] = await Promise.all([listMyEvents(db, actor), getT()]);
+  const c = t.creator;
   return (
     <main>
       <SiteHeader />
       <div className="mx-auto max-w-4xl px-5 py-8 sm:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="font-display text-2xl font-bold">My events</h1>
-            <p className="text-sm text-text-muted">
-              Drafts are private. Submitted events are reviewed by TG Housing before they’re
-              published.
-            </p>
+            <h1 className="font-display text-2xl font-bold">{c.title}</h1>
+            <p className="text-sm text-text-muted">{c.lead}</p>
           </div>
           <div className="flex gap-2">
             <ButtonLink href="/creator/events/new" icon={<Plus className="size-4" />}>
-              New event
+              {c.newEvent}
             </ButtonLink>
             <SignOutButton />
           </div>
@@ -44,7 +45,7 @@ export default async function CreatorHome() {
                   <span>
                     <span className="block font-semibold">{e.title}</span>
                     <span className="text-sm text-text-muted">
-                      {dateTime(e.startsAt)} · {e.city}
+                      {dateTime(e.startsAt, locale)} · {e.city}
                     </span>
                   </span>
                   <StatusBadge status={e.status} />
@@ -53,11 +54,7 @@ export default async function CreatorHome() {
             ))}
           </ul>
         ) : (
-          <EmptyState
-            className="mt-8"
-            title="No events yet"
-            description="Create a draft, then submit it for approval."
-          />
+          <EmptyState className="mt-8" title={c.emptyTitle} description={c.emptyBody} />
         )}
       </div>
     </main>

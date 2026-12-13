@@ -6,6 +6,7 @@ import { PaymentRejectedV1, PaymentVerifiedV1 } from "./events/payment-verified.
 import { ProjectPurchasedV1 } from "./events/project-purchased.ts";
 import { ReceiptIssuedV1 } from "./events/receipt-issued.ts";
 import { HousingSnapshotV1 } from "./events/housing-snapshot.ts";
+import { ExchangeRateSetV1 } from "./events/exchange-rate-set.ts";
 
 /**
  * Every cross-app event, keyed by type, then version. Adding a breaking change
@@ -19,6 +20,7 @@ export const contracts = {
   "event.approved": { 1: EventApprovedV1 },
   "receipt.issued": { 1: ReceiptIssuedV1 },
   "housing.snapshot": { 1: HousingSnapshotV1 },
+  "exchange-rate.set": { 1: ExchangeRateSetV1 },
 } as const;
 
 type Contracts = typeof contracts;

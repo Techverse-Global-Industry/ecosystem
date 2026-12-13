@@ -1,6 +1,9 @@
 /** Use cases for the tenancy domain. */
 import { nextReference, type Db } from "@techverse/platform-db";
+import type { ExchangeRateSetV1 } from "@techverse/platform-contracts";
+import type { Consumer } from "@techverse/platform-outbox";
 import { writeAudit } from "@techverse/platform-audit";
+import { convertUp, coversAmount } from "@techverse/platform-payments";
 import type { Actor } from "@techverse/platform-auth";
 import {
   DomainError,
@@ -68,6 +71,25 @@ export async function submitManualRentPayment(
     // Whole months only (D-050): the server sets the period and the amount, never the browser.
     const period = rentPeriod(nextPeriodStart(tenancy), input.months);
     const amount = tenancy.rentAmount.mul(input.months).toFixed(2);
+
+    // Naira (D-071): rent stays in FCFA; the naira sent must cover it at today's rate.
+    let foreign: { amount: string; rate: string } | null = null;
+    if (input.currency === "NGN") {
+      const fx = await tx.housingExchangeRate.findUnique({
+        where: { base_quote: { base: tenancy.currency, quote: "NGN" } },
+      });
+      if (!fx)
+        throw new DomainError("NAIRA_UNAVAILABLE", "Naira payments aren’t available right now.");
+      const rate = fx.rate.toFixed(6);
+      const paid = (input.paidAmount ?? "").trim();
+      if (!/^\d{1,16}(\.\d{1,2})?$/.test(paid) || !coversAmount(paid, amount, rate))
+        throw new DomainError(
+          "AMOUNT_MISMATCH",
+          `At today’s rate, send at least ₦${convertUp(amount, rate)}.`,
+          { naira: convertUp(amount, rate) },
+        );
+      foreign = { amount: paid, rate };
+    }
     const iso = (d: Date) => d.toISOString().slice(0, 10);
 
     const reference = await nextReference(tx, "TGH-PAY");
@@ -79,8 +101,11 @@ export async function submitManualRentPayment(
         periodEnd: period.end,
         amount,
         currency: tenancy.currency,
+        paidCurrency: foreign ? "NGN" : null,
+        paidAmount: foreign?.amount ?? null,
+        exchangeRate: foreign?.rate ?? null,
         paidAt: input.paidAt,
-        method: input.method,
+        method: foreign ? "BANK_TRANSFER" : input.method,
         payerReference: input.payerReference,
         status: "PENDING_VERIFICATION",
         submittedById: actor.userId,
@@ -100,7 +125,13 @@ export async function submitManualRentPayment(
       action: "rent_payment.submitted",
       targetType: "RentPayment",
       targetId: payment.id,
-      after: { reference, amount, months: input.months, status: payment.status },
+      after: {
+        reference,
+        amount,
+        months: input.months,
+        status: payment.status,
+        ...(foreign && { paid: `${foreign.amount} NGN`, rate: foreign.rate }),
+      },
     });
 
     await publishPaymentSubmitted(tx, {
@@ -110,8 +141,14 @@ export async function submitManualRentPayment(
       kind: "RENT",
       money: { amount: payment.amount.toFixed(2), currency: payment.currency },
       paidAt: payment.paidAt.toISOString(),
-      method: input.method,
+      method: payment.method,
       payerReference: input.payerReference,
+      foreign: foreign
+        ? {
+            money: { amount: Number(foreign.amount).toFixed(2), currency: "NGN" },
+            rate: foreign.rate,
+          }
+        : null,
       payer: {
         userId: tenancy.tenant.userId,
         displayName: tenancy.tenant.fullName,
@@ -131,3 +168,36 @@ export async function submitManualRentPayment(
     return payment;
   });
 }
+
+/** The current naira rate for rent, or null when TG Management hasn't set one (D-071). */
+export async function housingNairaRate(db: Db) {
+  const fx = await db.housingExchangeRate.findUnique({
+    where: { base_quote: { base: "XOF", quote: "NGN" } },
+  });
+  return fx ? { rate: fx.rate.toFixed(6), effectiveAt: fx.effectiveAt } : null;
+}
+
+/** Outbox consumer: exchange-rate.set → TG Housing's copy of the current rate. */
+export const housingRateConsumer: Consumer = {
+  name: "tenancy.exchange-rate",
+  handles: ["exchange-rate.set"],
+  async handle(tx, event) {
+    if (event.type !== "exchange-rate.set") return;
+    const p = event.payload as ExchangeRateSetV1;
+    const at = new Date(p.effectiveAt);
+    const key = { base_quote: { base: p.base, quote: p.quote } };
+    const current = await tx.housingExchangeRate.findUnique({ where: key });
+    if (current && current.effectiveAt >= at) return; // an older rate arriving late
+    await tx.housingExchangeRate.upsert({
+      where: key,
+      create: {
+        base: p.base,
+        quote: p.quote,
+        rate: p.rate,
+        effectiveAt: at,
+        sourceEventId: event.id,
+      },
+      update: { rate: p.rate, effectiveAt: at, sourceEventId: event.id },
+    });
+  },
+};

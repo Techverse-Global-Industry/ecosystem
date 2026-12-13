@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ActorRef, FileRef, Money } from "./common.ts";
+import { Rate } from "./exchange-rate-set.ts";
 
 /**
  * payment.submitted v1 — a payment was recorded in a source app (TG Housing
@@ -26,5 +27,10 @@ export const PaymentSubmittedV1 = z.object({
   period: z.object({ start: z.iso.date(), end: z.iso.date() }).nullable(),
   submittedBy: ActorRef,
   evidence: z.array(FileRef),
+  /**
+   * Added later, optional so v1 stays compatible: the payer sent another currency
+   * (e.g. naira). `money` is still the FCFA amount owed; this is what was sent (D-071).
+   */
+  foreign: z.object({ money: Money, rate: Rate }).nullable().optional(),
 });
 export type PaymentSubmittedV1 = z.infer<typeof PaymentSubmittedV1>;

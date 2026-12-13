@@ -1,4 +1,5 @@
 "use server";
+import { getT } from "../../i18n/server.ts";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { TaskStatus } from "@techverse/platform-db";
@@ -30,14 +31,15 @@ export async function createTaskAction(_p: FormState, f: FormData): Promise<Form
 
 export async function moveTaskAction(_p: FormState, f: FormData): Promise<FormState> {
   const to = str(f, "status") as TaskStatus;
-  if (!(TASK_STATUSES as readonly string[]).includes(to)) return { error: "Unknown status." };
+  if (!(TASK_STATUSES as readonly string[]).includes(to))
+    return { error: (await getT()).t.planning.unknownStatus };
   try {
     await moveTask(db, await currentActor(), str(f, "id"), to);
   } catch (e) {
     return toFormState(e);
   }
   revalidatePath("/planning");
-  return { ok: "Moved." };
+  return { ok: (await getT()).t.planning.moved };
 }
 
 export async function assignTaskAction(_p: FormState, f: FormData): Promise<FormState> {
@@ -47,5 +49,5 @@ export async function assignTaskAction(_p: FormState, f: FormData): Promise<Form
     return toFormState(e);
   }
   revalidatePath("/planning");
-  return { ok: "Assigned." };
+  return { ok: (await getT()).t.planning.assigned };
 }

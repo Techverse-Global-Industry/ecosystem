@@ -1,4 +1,5 @@
 "use server";
+import { getT } from "../../i18n/server.ts";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import {
@@ -66,7 +67,7 @@ export async function uploadProjectFileAction(
   const projectId = str(form, "projectId");
   const file = form.get("file");
   if (!(file instanceof File) || file.size === 0)
-    return { fieldErrors: { file: "Choose a file." } };
+    return { fieldErrors: { file: (await getT()).t.admin.chooseFile } };
   const bytes = new Uint8Array(await file.arrayBuffer());
   const check = checkUpload({ name: file.name, bytes }, UPLOAD_POLICIES.projectFile);
   if (!check.ok) return { fieldErrors: { file: check.message } };

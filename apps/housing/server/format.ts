@@ -19,10 +19,18 @@ export const dateTime = (d: Date, locale: Locale = "en") =>
     minute: "2-digit",
     timeZone: "Africa/Porto-Novo",
   });
-export const ago = (d: Date | null) => {
-  if (!d) return "never";
+export const ago = (
+  d: Date | null,
+  w: { never: string; today: string; yesterday: string; daysAgo: string } = {
+    never: "never",
+    today: "today",
+    yesterday: "yesterday",
+    daysAgo: "{n} days ago",
+  },
+) => {
+  if (!d) return w.never;
   const days = Math.floor((Date.now() - d.getTime()) / 86_400_000);
-  return days <= 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
+  return days <= 0 ? w.today : days === 1 ? w.yesterday : w.daysAgo.replace("{n}", String(days));
 };
 /** Video playback URL for a Cloudflare Stream id, when the stream account is configured (D-045). */
 export const streamUrls = (id: string | null) => {

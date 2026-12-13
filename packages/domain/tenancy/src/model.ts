@@ -40,6 +40,10 @@ export interface SubmitManualRentPaymentInput {
   tenancyId: string;
   /** How many whole months this payment covers, starting at the next due date. */
   months: number;
+  /** XOF (default): FCFA by Mobile Money. NGN: naira to the Nigerian account (D-071). */
+  currency?: "XOF" | "NGN";
+  /** Naira actually sent; required when currency is NGN. */
+  paidAmount?: string;
   paidAt: Date;
   method: "MOBILE_MONEY" | "BANK_TRANSFER" | "CASH";
   payerReference: string | null;
@@ -50,6 +54,8 @@ export class DomainError extends Error {
   constructor(
     readonly code: string,
     message: string,
+    /** Values behind the message, so apps can show it in the visitor's language. */
+    readonly params: Record<string, string> = {},
   ) {
     super(message);
     this.name = "DomainError";

@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "../../i18n/client.ts";
 import { useActionState, useState } from "react";
 import { Button, Field, Input, Select, Textarea } from "@techverse/ui";
 import { recordAction } from "../../server/actions/ledger.ts";
@@ -23,6 +24,8 @@ export function RecordForm({
   properties: Opt[];
   today: string;
 }) {
+  const t = useT();
+  const m = t.record;
   const [state, action, pending] = useActionState<FormState, FormData>(recordAction, null);
   const [direction, setDirection] = useState<"INCOME" | "EXPENSE">("INCOME");
   const fe = state?.fieldErrors ?? {};
@@ -41,7 +44,7 @@ export function RecordForm({
         </p>
       )}
       <fieldset className="md:col-span-2">
-        <legend className="mb-2 text-sm font-medium">Type</legend>
+        <legend className="mb-2 text-sm font-medium">{m.type}</legend>
         <div className="inline-flex rounded-lg border border-border p-1">
           {(["INCOME", "EXPENSE"] as const).map((d) => (
             <label
@@ -56,16 +59,16 @@ export function RecordForm({
                 onChange={() => setDirection(d)}
                 className="sr-only"
               />
-              {d === "INCOME" ? "Income" : "Expense"}
+              {d === "INCOME" ? t.common.income : t.common.expense}
             </label>
           ))}
         </div>
       </fieldset>
-      <Field label="Business" required error={fe.businessEntityId}>
+      <Field label={m.business} required error={fe.businessEntityId}>
         {(p) => (
           <Select {...a(p)} name="businessEntityId" required defaultValue="">
             <option value="" disabled>
-              Choose…
+              {m.choose}
             </option>
             {businesses.map((b) => (
               <option key={b.id} value={b.id}>
@@ -75,11 +78,11 @@ export function RecordForm({
           </Select>
         )}
       </Field>
-      <Field label="Category" required error={fe.categoryId}>
+      <Field label={m.category} required error={fe.categoryId}>
         {(p) => (
           <Select {...a(p)} name="categoryId" required defaultValue="" key={direction}>
             <option value="" disabled>
-              Choose…
+              {m.choose}
             </option>
             {cats.map((c) => (
               <option key={c.id} value={c.id}>
@@ -89,7 +92,7 @@ export function RecordForm({
           </Select>
         )}
       </Field>
-      <Field label="Amount (FCFA)" required error={fe.amount}>
+      <Field label={m.amount} required error={fe.amount}>
         {(p) => (
           <Input
             {...a(p)}
@@ -101,7 +104,7 @@ export function RecordForm({
           />
         )}
       </Field>
-      <Field label="Date" required error={fe.occurredOn}>
+      <Field label={m.date} required error={fe.occurredOn}>
         {(p) => (
           <Input
             {...a(p)}
@@ -114,16 +117,16 @@ export function RecordForm({
         )}
       </Field>
       <Field
-        label={direction === "INCOME" ? "Received from" : "Paid to"}
-        hint="Customer, supplier or person"
+        label={direction === "INCOME" ? m.receivedFrom : m.paidTo}
+        hint={m.partyHint}
         error={fe.party}
       >
         {(p) => <Input {...a(p)} name="party" maxLength={120} />}
       </Field>
-      <Field label="Property" hint="Optional — for property income or costs">
+      <Field label={m.property} hint={m.propertyHint}>
         {(p) => (
           <Select {...a(p)} name="propertyRefId" defaultValue="">
-            <option value="">None</option>
+            <option value="">{m.noneOption}</option>
             {properties.map((x) => (
               <option key={x.id} value={x.id}>
                 {x.name}
@@ -132,11 +135,7 @@ export function RecordForm({
           </Select>
         )}
       </Field>
-      <Field
-        label="Payment method"
-        hint="e.g. MTN MoMo, Moov Money, cash, bank transfer"
-        error={fe.paymentMethod}
-      >
+      <Field label={m.method} hint={m.methodHint} error={fe.paymentMethod}>
         {(p) => <Input {...a(p)} name="paymentMethod" maxLength={40} list="methods" />}
       </Field>
       <datalist id="methods">
@@ -144,22 +143,13 @@ export function RecordForm({
           <option key={m} value={m} />
         ))}
       </datalist>
-      <Field
-        label="Payment reference"
-        hint="Transaction ID from the statement"
-        error={fe.paymentReference}
-      >
+      <Field label={m.reference} hint={m.referenceHint} error={fe.paymentReference}>
         {(p) => <Input {...a(p)} name="paymentReference" maxLength={80} />}
       </Field>
-      <Field label="Notes" className="md:col-span-2" error={fe.notes}>
+      <Field label={m.notes} className="md:col-span-2" error={fe.notes}>
         {(p) => <Textarea {...a(p)} name="notes" maxLength={1000} className="min-h-20" />}
       </Field>
-      <Field
-        label="Evidence"
-        hint="Screenshots, slips or invoices (JPG, PNG, WebP or PDF, 10 MB each, up to 5). Evidence supports a record; it is not proof on its own."
-        className="md:col-span-2"
-        error={fe.evidence}
-      >
+      <Field label={m.evidence} hint={m.evidenceHint} className="md:col-span-2" error={fe.evidence}>
         {(p) => (
           <input
             {...a(p)}
@@ -173,10 +163,10 @@ export function RecordForm({
       </Field>
       <div className="flex flex-wrap gap-2 md:col-span-2">
         <Button type="submit" name="intent" value="submit" loading={pending}>
-          Record & send for verification
+          {m.submit}
         </Button>
         <Button type="submit" name="intent" value="draft" variant="secondary" disabled={pending}>
-          Save as draft
+          {m.draft}
         </Button>
       </div>
     </form>

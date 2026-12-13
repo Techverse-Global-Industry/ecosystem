@@ -1,3 +1,4 @@
+import { getT } from "../../../i18n/server.ts";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Receipt } from "lucide-react";
@@ -5,50 +6,50 @@ import { EmptyState } from "@techverse/ui";
 import { listReceipts } from "@techverse/domain-ledger";
 import { PageHeader } from "../../../components/shell/page-header.tsx";
 import { db } from "../../../server/db.ts";
-import { day, fcfa, SOURCE } from "../../../server/format.ts";
+import { day, fcfa } from "../../../server/format.ts";
 import { requirePageRole } from "../../../server/guard.ts";
 
-export const metadata: Metadata = { title: "Receipts" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).t.receiptsPage.title };
+}
 
 /** Spec §23: every receipt links to the transaction it came from. */
 export default async function ReceiptsPage() {
   const actor = await requirePageRole(["MANAGEMENT_ADMIN"], "/receipts");
-  const receipts = await listReceipts(db, actor);
+  const [receipts, { t, locale }] = await Promise.all([listReceipts(db, actor), getT()]);
+  const m = t.receiptsPage;
   return (
     <div className="mx-auto max-w-6xl">
-      <PageHeader
-        title="Receipts"
-        description="TG Housing and TechVerse issue receipts for their payments; TG Management issues TGM receipts for income recorded here. Each is linked to its transaction."
-      />
+      <PageHeader title={m.title} description={m.lead} />
       {receipts.length === 0 ? (
         <EmptyState
           icon={<Receipt className="size-5" />}
-          title="No receipts yet"
-          description="A receipt is issued automatically when income is verified."
+          title={m.emptyTitle}
+          description={m.emptyBody}
         />
       ) : (
         <div className="relative overflow-x-auto rounded-xl border border-border bg-surface">
           <table className="w-full text-sm">
-            <caption className="sr-only">Receipts</caption>
+            <caption className="sr-only">{m.caption}</caption>
             <thead className="border-b border-border text-left text-2xs uppercase tracking-wide text-text-subtle">
               <tr>
                 <th scope="col" className="px-3 py-2.5 font-medium">
-                  Receipt
+                  {m.receipt}
                 </th>
                 <th scope="col" className="px-3 py-2.5 font-medium">
-                  Transaction
+                  {m.transaction}
                 </th>
                 <th scope="col" className="hidden px-3 py-2.5 font-medium md:table-cell">
-                  Party
+                  {m.party}
                 </th>
                 <th scope="col" className="hidden px-3 py-2.5 font-medium sm:table-cell">
-                  Issued by
+                  {m.issuedBy}
                 </th>
                 <th scope="col" className="hidden px-3 py-2.5 font-medium sm:table-cell">
-                  Date
+                  {m.date}
                 </th>
                 <th scope="col" className="px-3 py-2.5 text-right font-medium">
-                  Amount
+                  {m.amount}
                 </th>
               </tr>
             </thead>
@@ -79,10 +80,10 @@ export default async function ReceiptsPage() {
                     {r.transaction.customerRef?.displayName ?? "—"}
                   </td>
                   <td className="hidden px-3 py-2.5 text-text-muted sm:table-cell">
-                    {SOURCE[r.issuedBy]}
+                    {t.source[r.issuedBy]}
                   </td>
                   <td className="hidden px-3 py-2.5 whitespace-nowrap text-text-muted sm:table-cell">
-                    {day(r.issuedAt)}
+                    {day(r.issuedAt, locale)}
                   </td>
                   <td className="tabular px-3 py-2.5 text-right whitespace-nowrap">
                     {fcfa(r.transaction.amount)}

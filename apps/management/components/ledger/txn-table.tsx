@@ -1,6 +1,7 @@
+import { getT } from "../../i18n/server.ts";
 import Link from "next/link";
 import { StatusBadge, cn } from "@techverse/ui";
-import { day, fcfa, SOURCE } from "../../server/format.ts";
+import { day, fcfa } from "../../server/format.ts";
 
 type Row = {
   id: string;
@@ -9,7 +10,7 @@ type Row = {
   direction: "INCOME" | "EXPENSE";
   amount: { toFixed(n: number): string };
   status: string;
-  sourceSystem: keyof typeof SOURCE;
+  sourceSystem: string;
   adjustsId: string | null;
   businessEntity: { name: string };
   category: { name: string };
@@ -18,7 +19,9 @@ type Row = {
 };
 
 /** Server-rendered ledger table: every row is a link to the record. */
-export function TxnTable({ rows, caption }: { rows: Row[]; caption: string }) {
+export async function TxnTable({ rows, caption }: { rows: Row[]; caption: string }) {
+  const { t, locale } = await getT();
+  const m = t.table;
   return (
     <div className="relative overflow-x-auto rounded-xl border border-border bg-surface">
       <table className="w-full text-sm">
@@ -26,22 +29,22 @@ export function TxnTable({ rows, caption }: { rows: Row[]; caption: string }) {
         <thead className="border-b border-border text-left text-2xs uppercase tracking-wide text-text-subtle">
           <tr>
             <th scope="col" className="px-3 py-2.5 font-medium">
-              Reference
+              {m.reference}
             </th>
             <th scope="col" className="px-3 py-2.5 font-medium">
-              Party / category
+              {m.party}
             </th>
             <th scope="col" className="hidden px-3 py-2.5 font-medium md:table-cell">
-              Business
+              {m.business}
             </th>
             <th scope="col" className="hidden px-3 py-2.5 font-medium sm:table-cell">
-              Date
+              {m.date}
             </th>
             <th scope="col" className="px-3 py-2.5 text-right font-medium">
-              Amount
+              {m.amount}
             </th>
             <th scope="col" className="px-3 py-2.5 font-medium">
-              Status
+              {m.status}
             </th>
           </tr>
         </thead>
@@ -56,7 +59,9 @@ export function TxnTable({ rows, caption }: { rows: Row[]; caption: string }) {
                   {r.reference.replace(/^TGM-TXN-/, "")}
                 </Link>
                 {r.adjustsId && (
-                  <span className="ml-1 rounded bg-accent-soft px-1 text-2xs text-accent">fix</span>
+                  <span className="ml-1 rounded bg-accent-soft px-1 text-2xs text-accent">
+                    {m.fix}
+                  </span>
                 )}
               </td>
               <td className="max-w-56 px-3 py-2.5">
@@ -64,14 +69,14 @@ export function TxnTable({ rows, caption }: { rows: Row[]; caption: string }) {
                   {r.customerRef?.displayName ?? r.propertyRef?.label ?? r.category.name}
                 </span>
                 <span className="block truncate text-xs text-text-subtle">
-                  {r.category.name} · {SOURCE[r.sourceSystem]}
+                  {r.category.name} · {t.source[r.sourceSystem]}
                 </span>
               </td>
               <td className="hidden px-3 py-2.5 text-text-muted md:table-cell">
                 {r.businessEntity.name}
               </td>
               <td className="hidden px-3 py-2.5 whitespace-nowrap text-text-muted sm:table-cell">
-                {day(r.occurredAt)}
+                {day(r.occurredAt, locale)}
               </td>
               <td
                 className={cn(

@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "../../i18n/client.ts";
 import { useActionState } from "react";
 import { Button, Input, Select, Textarea } from "@techverse/ui";
 import { createTaskAction } from "../../server/actions/planning.ts";
@@ -15,6 +16,8 @@ export function TaskForm({
   plans: Opt[];
   businesses: Opt[];
 }) {
+  const t = useT();
+  const m = t.planning;
   const [state, action, pending] = useActionState<FormState, FormData>(createTaskAction, null);
   const lbl = "flex flex-col gap-1 text-xs font-medium text-text-muted";
   return (
@@ -28,27 +31,27 @@ export function TaskForm({
         </p>
       )}
       <label className={`${lbl} sm:col-span-2`}>
-        Title
+        {m.titleField}
         <Input name="title" required minLength={3} maxLength={200} className="h-10" autoFocus />
       </label>
       <label className={lbl}>
-        Priority
+        {m.priorityField}
         <Select name="priority" defaultValue="MEDIUM" className="h-10">
           {["LOW", "MEDIUM", "HIGH", "URGENT"].map((p) => (
             <option key={p} value={p}>
-              {p.charAt(0) + p.slice(1).toLowerCase()}
+              {t.priority[p]}
             </option>
           ))}
         </Select>
       </label>
       <label className={lbl}>
-        Due date
+        {m.dueDate}
         <Input type="date" name="dueDate" className="h-10" />
       </label>
       <label className={lbl}>
-        Responsible
+        {m.responsible}
         <Select name="assigneeId" defaultValue="" className="h-10">
-          <option value="">Unassigned</option>
+          <option value="">{m.unassigned}</option>
           {admins.map((a) => (
             <option key={a.id} value={a.id}>
               {a.name}
@@ -57,7 +60,7 @@ export function TaskForm({
         </Select>
       </label>
       <label className={lbl}>
-        Business
+        {m.business}
         <Select name="businessEntityId" defaultValue="" className="h-10">
           <option value="">—</option>
           {businesses.map((b) => (
@@ -68,9 +71,9 @@ export function TaskForm({
         </Select>
       </label>
       <label className={lbl}>
-        Plan
+        {m.plan}
         <Select name="planId" defaultValue="" className="h-10">
-          <option value="">No plan</option>
+          <option value="">{m.noPlan}</option>
           {plans.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
@@ -79,12 +82,12 @@ export function TaskForm({
         </Select>
       </label>
       <label className={`${lbl} sm:col-span-2 lg:col-span-4`}>
-        Description
+        {m.description}
         <Textarea name="description" maxLength={4000} className="min-h-16" />
       </label>
       <div className="sm:col-span-2 lg:col-span-4">
         <Button type="submit" size="sm" loading={pending}>
-          Add task
+          {m.addTask}
         </Button>
       </div>
     </form>

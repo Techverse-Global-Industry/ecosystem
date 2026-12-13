@@ -1,9 +1,11 @@
 "use client";
 import { LogOut } from "lucide-react";
 import { Button } from "@techverse/ui";
+import { useT } from "../../i18n/client.ts";
 import { authClient } from "../../lib/auth-client.ts";
 
 export function SignOutButton() {
+  const t = useT().auth;
   return (
     <Button
       variant="secondary"
@@ -14,7 +16,7 @@ export function SignOutButton() {
         window.location.assign("/sign-in");
       }}
     >
-      Sign out
+      {t.signOut}
     </Button>
   );
 }

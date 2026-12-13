@@ -9,4 +9,5 @@ export * from "./events/project-purchased.ts";
 export * from "./events/event-approved.ts";
 export * from "./events/receipt-issued.ts";
 export * from "./events/housing-snapshot.ts";
+export * from "./events/exchange-rate-set.ts";
 export * from "./registry.ts";

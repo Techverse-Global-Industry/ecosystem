@@ -1,4 +1,5 @@
 "use client";
+import { useUiText } from "../i18n/provider.tsx";
 import { useMemo, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { cn } from "../cn.ts";
@@ -41,6 +42,7 @@ export function DataTable<T>({
   selectedKey,
   className,
 }: DataTableProps<T>) {
+  const ui = useUiText();
   const [sort, setSort] = useState<{ key: string; dir: "asc" | "desc" } | null>(null);
   const sorted = useMemo(() => {
     if (!sort) return rows;
@@ -170,12 +172,7 @@ export function DataTable<T>({
       </table>
       {!loading && rows.length === 0 && (
         <div className="p-4">
-          {empty ?? (
-            <EmptyState
-              title="Nothing here yet"
-              description="Records will appear here as soon as they exist."
-            />
-          )}
+          {empty ?? <EmptyState title={ui.tableEmptyTitle} description={ui.tableEmptyBody} />}
         </div>
       )}
     </div>

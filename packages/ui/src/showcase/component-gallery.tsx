@@ -2,7 +2,8 @@
 import { useState } from "react";
 import { AlertTriangle, ArrowRight, Download, Inbox, Plus, Search, Trash2 } from "lucide-react";
 import { Button, IconButton } from "../components/button.tsx";
-import { Badge, StatusBadge, VerificationBadge } from "../components/badge.tsx";
+import { Badge, VerificationBadge } from "../components/badge.tsx";
+import { StatusBadge } from "../components/status-badge.tsx";
 import { Card, CardBody, CardHeader } from "../components/card.tsx";
 import { Checkbox, Field, Input, Select, Textarea } from "../components/form.tsx";
 import { FilterChips } from "../components/filters.tsx";

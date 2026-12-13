@@ -1,4 +1,5 @@
 "use server";
+import { getT } from "../../i18n/server.ts";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { ForbiddenError } from "@techverse/platform-auth";
@@ -35,9 +36,15 @@ export async function decideAction(_prev: DecisionState, form: FormData): Promis
     if (decision === "verify") await verifyTransaction(db, actor, id);
     else if (decision === "reject")
       await rejectTransaction(db, actor, id, String(form.get("reason") ?? ""));
-    else return { error: "Unknown action." };
+    else return { error: (await getT()).t.record.unknown };
   } catch (e) {
-    if (e instanceof LedgerError || e instanceof ForbiddenError) return { error: e.message };
+    if (e instanceof LedgerError) {
+      const t = (await getT()).t.decision;
+      if (e.code === "SELF_DECISION") return { error: t.errSelf };
+      if (e.code === "WRONG_STATE") return { error: t.errState };
+      return { error: e.message };
+    }
+    if (e instanceof ForbiddenError) return { error: e.message };
     throw e;
   }
   refresh(id);
@@ -48,7 +55,7 @@ export async function decideAction(_prev: DecisionState, form: FormData): Promis
 export async function recordAction(_p: FormState, f: FormData): Promise<FormState> {
   const actor = await currentActor();
   const files = f.getAll("evidence").filter((x): x is File => x instanceof File && x.size > 0);
-  if (files.length > 5) return { fieldErrors: { evidence: "Attach at most 5 files." } };
+  if (files.length > 5) return { fieldErrors: { evidence: (await getT()).t.record.maxFiles } };
   const stored: { storageKey: string; contentType: string; sizeBytes: number }[] = [];
   let id: string;
   try {
@@ -90,7 +97,7 @@ export async function submitDraftAction(_p: FormState, f: FormData): Promise<For
     return toFormState(e);
   }
   refresh(id);
-  return { ok: "Sent for verification." };
+  return { ok: (await getT()).t.record.sent };
 }
 
 export async function cancelAction(_p: FormState, f: FormData): Promise<FormState> {
@@ -101,7 +108,7 @@ export async function cancelAction(_p: FormState, f: FormData): Promise<FormStat
     return toFormState(e);
   }
   refresh(id);
-  return { ok: "Cancelled." };
+  return { ok: (await getT()).t.record.cancelled };
 }
 
 export async function adjustAction(_p: FormState, f: FormData): Promise<FormState> {
@@ -125,7 +132,7 @@ export async function commentAction(_p: FormState, f: FormData): Promise<FormSta
   const targetId = str(f, "targetId");
   const targetType = str(f, "targetType");
   if (!["TRANSACTION", "TASK", "PLAN", "BUSINESS_ENTITY"].includes(targetType))
-    return { error: "Unknown record." };
+    return { error: (await getT()).t.record.unknownRecord };
   try {
     await addComment(db, await currentActor(), {
       targetType: targetType as "TRANSACTION",

@@ -1,6 +1,7 @@
+import { getT } from "../../../i18n/server.ts";
 import type { Metadata } from "next";
 import { Download, Plus, Wallet } from "lucide-react";
-import { ButtonLink, EmptyState } from "@techverse/ui";
+import { ButtonLink, EmptyState, fmt } from "@techverse/ui";
 import { ledgerSetup, listTransactions, parseFilters } from "@techverse/domain-ledger";
 import { LedgerFilterBar } from "../../../components/shell/filters.tsx";
 import { PageHeader } from "../../../components/shell/page-header.tsx";
@@ -9,7 +10,9 @@ import { db } from "../../../server/db.ts";
 import { withParams } from "../../../server/format.ts";
 import { requirePageRole } from "../../../server/guard.ts";
 
-export const metadata: Metadata = { title: "Ledger" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).t.ledger.title };
+}
 
 export default async function LedgerPage({
   searchParams,
@@ -17,6 +20,8 @@ export default async function LedgerPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const actor = await requirePageRole(["MANAGEMENT_ADMIN"], "/ledger");
+  const { t } = await getT();
+  const m = t.ledger;
   const f = parseFilters(await searchParams);
   const [{ rows, total, pages }, setup] = await Promise.all([
     listTransactions(db, actor, f),
@@ -35,8 +40,8 @@ export default async function LedgerPage({
   return (
     <div className="mx-auto max-w-7xl">
       <PageHeader
-        title="Ledger"
-        description={`${total} record${total === 1 ? "" : "s"} · verified records are never edited; corrections are new records`}
+        title={m.title}
+        description={`${total === 1 ? m.one : fmt(m.many, { n: total })} · ${m.lead}`}
         actions={
           <>
             <ButtonLink
@@ -45,10 +50,10 @@ export default async function LedgerPage({
               variant="secondary"
               icon={<Download className="size-4" />}
             >
-              Report & export
+              {m.export}
             </ButtonLink>
             <ButtonLink href="/ledger/new" size="sm" icon={<Plus className="size-4" />}>
-              Record transaction
+              {t.common.recordTxn}
             </ButtonLink>
           </>
         }
@@ -63,17 +68,15 @@ export default async function LedgerPage({
       {rows.length === 0 ? (
         <EmptyState
           icon={<Wallet className="size-5" />}
-          title="No records match"
-          description="Change the filters, or record a transaction."
+          title={m.noMatchTitle}
+          description={m.noMatchBody}
         />
       ) : (
-        <TxnTable rows={rows} caption="Ledger records" />
+        <TxnTable rows={rows} caption={m.caption} />
       )}
       {pages > 1 && (
-        <nav aria-label="Pages" className="mt-4 flex items-center justify-between text-sm">
-          <span className="text-text-muted">
-            Page {f.page} of {pages}
-          </span>
+        <nav aria-label={t.common.pages} className="mt-4 flex items-center justify-between text-sm">
+          <span className="text-text-muted">{fmt(t.common.pageOf, { page: f.page, pages })}</span>
           <span className="flex gap-2">
             {f.page > 1 && (
               <ButtonLink
@@ -81,7 +84,7 @@ export default async function LedgerPage({
                 variant="secondary"
                 href={withParams("/ledger", { ...params, page: f.page - 1 })}
               >
-                Previous
+                {t.common.previous}
               </ButtonLink>
             )}
             {f.page < pages && (
@@ -90,7 +93,7 @@ export default async function LedgerPage({
                 variant="secondary"
                 href={withParams("/ledger", { ...params, page: f.page + 1 })}
               >
-                Next
+                {t.common.next}
               </ButtonLink>
             )}
           </span>

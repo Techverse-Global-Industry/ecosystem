@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "../../i18n/client.ts";
 import { useActionState } from "react";
 import { Button, Field, Input, Select, Textarea } from "@techverse/ui";
 import { saveProjectAction } from "../../server/actions/admin.ts";
@@ -39,6 +40,8 @@ export function ProjectForm({
   departments: Opt[];
   categories: Opt[];
 }) {
+  const t = useT();
+  const a = t.admin;
   const [state, action, pending] = useActionState<FormState, FormData>(saveProjectAction, null);
   const fe = state?.fieldErrors ?? {};
   return (
@@ -52,17 +55,17 @@ export function ProjectForm({
           {state.error}
         </p>
       )}
-      <Field label="Title" required error={fe.title} className="sm:col-span-2">
+      <Field label={a.titleField} required error={fe.title} className="sm:col-span-2">
         {({ id, invalid }) => (
           <Input id={id} name="title" defaultValue={project?.title} aria-invalid={invalid} />
         )}
       </Field>
       <Field
-        label="Description"
+        label={a.description}
         required
         error={fe.description}
         className="sm:col-span-2"
-        hint="Describe it as a learning resource."
+        hint={a.descriptionHint}
       >
         {({ id, invalid }) => (
           <Textarea
@@ -74,7 +77,7 @@ export function ProjectForm({
           />
         )}
       </Field>
-      <Field label="Department" error={fe.departmentId}>
+      <Field label={a.department} error={fe.departmentId}>
         {({ id }) => (
           <Select id={id} name="departmentId" defaultValue={project?.departmentId}>
             {departments.map((d) => (
@@ -85,7 +88,7 @@ export function ProjectForm({
           </Select>
         )}
       </Field>
-      <Field label="Category" error={fe.categoryId}>
+      <Field label={t.projects.category} error={fe.categoryId}>
         {({ id }) => (
           <Select id={id} name="categoryId" defaultValue={project?.categoryId}>
             {categories.map((c) => (
@@ -96,18 +99,18 @@ export function ProjectForm({
           </Select>
         )}
       </Field>
-      <Field label="Level">
+      <Field label={a.level}>
         {({ id }) => (
           <Select id={id} name="level" defaultValue={project?.level ?? "BSC"}>
             {LEVELS.map(([v, l]) => (
               <option key={v} value={v}>
-                {l}
+                {(v && t.levels[v]) ?? l}
               </option>
             ))}
           </Select>
         )}
       </Field>
-      <Field label="Price (FCFA)" required error={fe.price}>
+      <Field label={a.priceField} required error={fe.price}>
         {({ id, invalid }) => (
           <Input
             id={id}
@@ -118,7 +121,7 @@ export function ProjectForm({
           />
         )}
       </Field>
-      <Field label="Tags" hint="Comma separated, e.g. web, php, mysql" error={fe.tags}>
+      <Field label={a.tags} hint={a.tagsHint} error={fe.tags}>
         {({ id, describedBy }) => (
           <Input
             id={id}
@@ -128,37 +131,37 @@ export function ProjectForm({
           />
         )}
       </Field>
-      <Field label="Status">
+      <Field label={a.statusField}>
         {({ id }) => (
           <Select id={id} name="status" defaultValue={project?.status ?? "DRAFT"}>
-            <option value="DRAFT">Draft (hidden)</option>
-            <option value="AVAILABLE">Available</option>
-            <option value="UNAVAILABLE">Unavailable</option>
-            <option value="ARCHIVED">Archived</option>
+            <option value="DRAFT">{a.draftHidden}</option>
+            <option value="AVAILABLE">{a.available}</option>
+            <option value="UNAVAILABLE">{a.unavailable}</option>
+            <option value="ARCHIVED">{a.archived}</option>
           </Select>
         )}
       </Field>
-      <Field label="Year" error={fe.year}>
+      <Field label={a.year} error={fe.year}>
         {({ id }) => (
           <Input id={id} name="year" inputMode="numeric" defaultValue={project?.year ?? ""} />
         )}
       </Field>
-      <Field label="Version">
+      <Field label={a.version}>
         {({ id }) => <Input id={id} name="version" defaultValue={project?.version ?? ""} />}
       </Field>
-      <Field label="Preview text" className="sm:col-span-2">
+      <Field label={a.preview} className="sm:col-span-2">
         {({ id }) => (
           <Textarea id={id} name="previewText" defaultValue={project?.previewText ?? ""} rows={3} />
         )}
       </Field>
-      <Field label="Support contact" className="sm:col-span-2">
+      <Field label={a.support} className="sm:col-span-2">
         {({ id }) => (
           <Input id={id} name="supportContact" defaultValue={project?.supportContact ?? ""} />
         )}
       </Field>
       <div className="sm:col-span-2">
         <Button type="submit" loading={pending}>
-          {project ? "Save changes" : "Create project"}
+          {project ? a.saveChanges : a.createProject}
         </Button>
       </div>
     </form>

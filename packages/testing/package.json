@@ -12,7 +12,8 @@
     "db:local": "tsx scripts/local-db.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
-    "restore:drill": "tsx scripts/restore-drill.ts"
+    "restore:drill": "tsx scripts/restore-drill.ts",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@techverse/platform-auth": "workspace:*",
@@ -21,6 +22,7 @@
     "pg": "^8.16.3"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@techverse/config": "workspace:*",
     "@types/node": "^22.0.0",
     "@types/pg": "^8.15.0",

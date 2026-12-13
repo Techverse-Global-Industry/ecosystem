@@ -1,5 +1,6 @@
+import { getT } from "../../../../i18n/server.ts";
 import type { Metadata } from "next";
-import { Field, Input, Textarea } from "@techverse/ui";
+import { Field, Input, Textarea, fmt } from "@techverse/ui";
 import { listAgents } from "@techverse/domain-property";
 import { db } from "../../../../server/db.ts";
 import { ago } from "../../../../server/format.ts";
@@ -7,26 +8,29 @@ import { requirePageRole } from "../../../../server/guard.ts";
 import { saveAgentAction } from "../../../../server/actions/admin.ts";
 import { ActionForm } from "../../../../components/action-form.tsx";
 
-export const metadata: Metadata = { title: "Agents" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).t.admin.agents };
+}
 
 type A = Awaited<ReturnType<typeof listAgents>>[number];
-function AgentFields({ a }: { a?: A }) {
+async function AgentFields({ a }: { a?: A }) {
+  const m = (await getT()).t.admin;
   return (
     <>
       {a && <input type="hidden" name="id" value={a.id} />}
-      <Field label="Name" required>
+      <Field label={m.name} required>
         {({ id }) => <Input id={id} name="name" defaultValue={a?.name} />}
       </Field>
-      <Field label="Phone" required>
+      <Field label={m.phone} required>
         {({ id }) => <Input id={id} name="phone" type="tel" defaultValue={a?.phone} />}
       </Field>
-      <Field label="WhatsApp">
+      <Field label={m.whatsapp}>
         {({ id }) => <Input id={id} name="whatsapp" defaultValue={a?.whatsapp ?? ""} />}
       </Field>
-      <Field label="Email">
+      <Field label={m.email}>
         {({ id }) => <Input id={id} name="email" type="email" defaultValue={a?.email ?? ""} />}
       </Field>
-      <Field label="Commission terms">
+      <Field label={m.commission}>
         {({ id }) => (
           <Input id={id} name="commissionTerms" defaultValue={a?.commissionTerms ?? ""} />
         )}
@@ -38,9 +42,9 @@ function AgentFields({ a }: { a?: A }) {
           defaultChecked={a?.isActive ?? true}
           className="size-5 accent-[var(--tv-accent)]"
         />{" "}
-        Active
+        {m.active}
       </label>
-      <Field label="Internal notes" className="sm:col-span-2">
+      <Field label={m.internalNotes} className="sm:col-span-2">
         {({ id }) => (
           <Textarea id={id} name="notes" className="min-h-20" defaultValue={a?.notes ?? ""} />
         )}
@@ -52,14 +56,13 @@ function AgentFields({ a }: { a?: A }) {
 /** Internal agent registry (spec §8). Never shown publicly. */
 export default async function Agents() {
   const actor = await requirePageRole(["HOUSING_ADMIN"], "/admin/agents");
-  const agents = await listAgents(db, actor);
+  const [agents, { t }] = await Promise.all([listAgents(db, actor), getT()]);
+  const m = t.admin;
   return (
     <div className="max-w-5xl space-y-8">
       <div>
-        <h1 className="font-display text-2xl font-bold">Agents</h1>
-        <p className="text-sm text-text-muted">
-          Internal only. Agent details and notes never appear on public pages.
-        </p>
+        <h1 className="font-display text-2xl font-bold">{m.agents}</h1>
+        <p className="text-sm text-text-muted">{m.agentsLead}</p>
       </div>
       <ul className="space-y-3">
         {agents.map((a) => (
@@ -69,20 +72,30 @@ export default async function Agents() {
                 <span>
                   <span className="font-semibold">{a.name}</span>{" "}
                   <span className="font-mono text-xs text-text-subtle">{a.code}</span>
-                  {!a.isActive && <span className="ml-2 text-xs text-text-muted">(inactive)</span>}
+                  {!a.isActive && (
+                    <span className="ml-2 text-xs text-text-muted">{m.inactive}</span>
+                  )}
                   <span className="block text-sm text-text-muted">
-                    {a.phone} · {a.properties.length} listing{a.properties.length === 1 ? "" : "s"}
+                    {a.phone} ·{" "}
+                    {a.properties.length === 1
+                      ? m.oneListing
+                      : fmt(m.nListings, { n: a.properties.length })}
                   </span>
                 </span>
                 <span className="text-xs text-text-muted">
                   {a.properties
-                    .map((p) => `${p.property.title}: checked ${ago(p.property.lastCheckedAt)}`)
+                    .map((p) =>
+                      fmt(m.checkedLine, {
+                        title: p.property.title,
+                        when: ago(p.property.lastCheckedAt, m),
+                      }),
+                    )
                     .join(" · ")}
                 </span>
               </summary>
               <ActionForm
                 action={saveAgentAction}
-                submit="Save agent"
+                submit={m.saveAgent}
                 size="sm"
                 className="grid gap-3 border-t border-border p-4 sm:grid-cols-2"
               >
@@ -94,11 +107,11 @@ export default async function Agents() {
       </ul>
       <section className="rounded-2xl border border-border bg-surface p-4" aria-labelledby="new">
         <h2 id="new" className="mb-3 font-semibold">
-          Add an agent
+          {m.addAgentTitle}
         </h2>
         <ActionForm
           action={saveAgentAction}
-          submit="Add agent"
+          submit={m.addAgent}
           size="sm"
           className="grid gap-3 sm:grid-cols-2"
         >

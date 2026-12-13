@@ -1,4 +1,5 @@
 "use server";
+import { getT } from "../../i18n/server.ts";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import {
@@ -33,7 +34,7 @@ export async function advanceRequestAction(_p: FormState, f: FormData): Promise<
     return toFormState(e);
   }
   revalidatePath(`/admin/requests/${str(f, "requestId")}`);
-  return { ok: "Updated." };
+  return { ok: (await getT()).t.admin.updated };
 }
 
 export async function recordCheckAction(_p: FormState, f: FormData): Promise<FormState> {
@@ -48,7 +49,7 @@ export async function recordCheckAction(_p: FormState, f: FormData): Promise<For
     return toFormState(e);
   }
   revalidatePath(`/admin/requests/${str(f, "requestId")}`);
-  return { ok: "Recorded." };
+  return { ok: (await getT()).t.admin.recorded };
 }
 
 export async function unitStatusAction(
@@ -105,7 +106,7 @@ export async function confirmListingAction(_p: FormState, f: FormData): Promise<
     return toFormState(e);
   }
   revalidatePath(`/admin/listings/${str(f, "propertyId")}`);
-  return { ok: "Listing verified." };
+  return { ok: (await getT()).t.admin.listingVerified };
 }
 
 export async function addMediaAction(_p: FormState, f: FormData): Promise<FormState> {
@@ -130,12 +131,12 @@ export async function addMediaAction(_p: FormState, f: FormData): Promise<FormSt
         streamId,
         caption: str(f, "caption") || null,
       });
-    } else return { error: "Choose a photo or enter a video ID." };
+    } else return { error: (await getT()).t.admin.choosePhoto };
   } catch (e) {
     return toFormState(e);
   }
   revalidatePath(`/admin/listings/${propertyId}`);
-  return { ok: "Media added." };
+  return { ok: (await getT()).t.admin.mediaAdded };
 }
 
 export async function issueQrAction(unitId: string, propertyId: string): Promise<void> {
@@ -158,7 +159,7 @@ export async function saveAgentAction(_p: FormState, f: FormData): Promise<FormS
     return toFormState(e);
   }
   revalidatePath("/admin/agents");
-  return { ok: "Saved." };
+  return { ok: (await getT()).t.admin.saved };
 }
 
 export async function reviewOnboardingAction(_p: FormState, f: FormData): Promise<FormState> {
@@ -195,5 +196,5 @@ export async function reviewEventAction(_p: FormState, f: FormData): Promise<For
   }
   revalidatePath("/admin/events");
   revalidatePath("/events");
-  return { ok: "Done." };
+  return { ok: (await getT()).t.admin.done };
 }

@@ -137,6 +137,10 @@ export async function applyRentPaymentVerified(tx: Tx, p: PaymentVerifiedV1) {
     type: "rent.payment.verified",
     title: "Rent payment confirmed",
     body: `Thank you. Receipt ${receipt.receiptNumber} is ready to download.`,
+    fr: {
+      title: "Paiement du loyer confirmé",
+      body: `Merci. Le reçu ${receipt.receiptNumber} est prêt à télécharger.`,
+    },
     related: { type: "RentPayment", id: pay.id },
   });
 }
@@ -176,6 +180,7 @@ export async function applyRentPaymentRejected(tx: Tx, p: PaymentRejectedV1) {
     type: "rent.payment.rejected",
     title: "Payment not confirmed",
     body: `${p.reason}. Please check and submit again.`,
+    fr: { title: "Paiement non confirmé", body: `${p.reason}. Vérifiez et renvoyez-le.` },
     related: { type: "RentPayment", id: pay.id },
   });
 }

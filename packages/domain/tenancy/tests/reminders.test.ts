@@ -38,6 +38,10 @@ describe("rent reminder schedule (spec §16: 10/5/3 days, due date, overdue)", (
     expect(d10.body).toContain("75 000 F");
     expect(d10.body).toContain("Room 3");
     expect(d10.body).toContain("15 Mar");
+    const fr = reminderMessage({ key: "overdue", offsetDays: 1 }, t, "fr");
+    expect(fr.title).toBe("Loyer en retard");
+    expect(fr.body).toContain("75 000 F");
+    expect(fr.body).toContain("15 mars");
     expect(reminderMessage({ key: "overdue", offsetDays: 1 }, t).title).toBe("Rent overdue");
   });
 });

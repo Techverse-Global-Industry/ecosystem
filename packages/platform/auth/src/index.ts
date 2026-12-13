@@ -5,6 +5,7 @@
 export * from "./actor.ts";
 export { createAppAuth, type AppAuth, type AppAuthOptions } from "./server.ts";
 export { getActor } from "./session.ts";
+export { saveUserLocale, rememberLocaleIfUnset } from "./locale.ts";
 export { hashPassword, verifyPassword } from "./password.ts";
 export {
   COOKIE_PREFIX,

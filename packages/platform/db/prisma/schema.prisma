@@ -85,6 +85,7 @@ model User {
   failedLogins     Int        @default(0)
   lockedUntil      DateTime?
   twoFactorEnabled Boolean    @default(false) /// required for HOUSING_ADMIN and MANAGEMENT_ADMIN
+  locale           String?    @db.VarChar(5) /// "en" or "fr": language for notifications (D-068)
   createdAt        DateTime   @default(now())
   updatedAt        DateTime   @updatedAt
 
@@ -532,6 +533,10 @@ model ProjectPayment {
   submittedById String          @db.Uuid
   amount        Decimal         @db.Decimal(18, 2)
   currency      String          @default("XOF") @db.Char(3)
+  /// Paid in another currency (e.g. naira): what was sent, and the rate used (D-071).
+  paidCurrency  String?           @db.Char(3)
+  paidAmount    Decimal?          @db.Decimal(18, 2)
+  exchangeRate  Decimal?          @db.Decimal(18, 6) /// units of paidCurrency per 1 of `currency`
   method        PaymentMethod
   reference     String?         /// MoMo/transfer reference supplied by payer
   providerRef   String?         @unique /// automated provider transaction id
@@ -1153,6 +1158,10 @@ model RentPayment {
   periodEnd     DateTime          @db.Date
   amount        Decimal           @db.Decimal(18, 2)
   currency      String            @default("XOF") @db.Char(3)
+  /// Paid in another currency (e.g. naira): what was sent, and the rate used (D-071).
+  paidCurrency  String?           @db.Char(3)
+  paidAmount    Decimal?          @db.Decimal(18, 2)
+  exchangeRate  Decimal?          @db.Decimal(18, 6) /// units of paidCurrency per 1 of `currency`
   paidAt        DateTime
   method        RentPaymentMethod
   payerReference String?          /// MoMo/transfer reference from tenant
@@ -1421,6 +1430,10 @@ model Transaction {
   direction        TransactionDirection
   amount           Decimal              @db.Decimal(18, 2)
   currency         String               @default("XOF") @db.Char(3)
+  /// The payer sent another currency (e.g. naira); `amount` stays in FCFA (D-071).
+  foreignCurrency  String?              @db.Char(3)
+  foreignAmount    Decimal?             @db.Decimal(18, 2)
+  exchangeRate     Decimal?             @db.Decimal(18, 6)
   occurredAt       DateTime
   propertyRefId    String?              @db.Uuid
   customerRefId    String?              @db.Uuid
@@ -1586,4 +1599,49 @@ model SavedReport {
   updatedAt   DateTime @updatedAt
 
   @@schema("management")
+}
+
+/// Naira (or other) per 1 FCFA, set by TG Management admins. History only: rows are
+/// never edited; the newest is the current rate (D-071). Shared with the apps as
+/// the `exchange-rate.set` contract.
+model ExchangeRate {
+  id        String   @id @default(uuid()) @db.Uuid
+  base      String   @default("XOF") @db.Char(3)
+  quote     String   @db.Char(3)
+  rate      Decimal  @db.Decimal(18, 6)
+  note      String?
+  setById   String   @db.Uuid
+  setByLabel String
+  createdAt DateTime @default(now())
+
+  @@index([base, quote, createdAt])
+  @@schema("management")
+}
+
+/// TechVerse's copy of the current rate, from `exchange-rate.set` (D-071).
+model TvExchangeRate {
+  id            String   @id @default(uuid()) @db.Uuid
+  base          String   @db.Char(3)
+  quote         String   @db.Char(3)
+  rate          Decimal  @db.Decimal(18, 6)
+  effectiveAt   DateTime
+  sourceEventId String   @db.Uuid
+  updatedAt     DateTime @updatedAt
+
+  @@unique([base, quote])
+  @@schema("techverse")
+}
+
+/// TG Housing's copy of the current rate, from `exchange-rate.set` (D-071).
+model HousingExchangeRate {
+  id            String   @id @default(uuid()) @db.Uuid
+  base          String   @db.Char(3)
+  quote         String   @db.Char(3)
+  rate          Decimal  @db.Decimal(18, 6)
+  effectiveAt   DateTime
+  sourceEventId String   @db.Uuid
+  updatedAt     DateTime @updatedAt
+
+  @@unique([base, quote])
+  @@schema("housing")
 }

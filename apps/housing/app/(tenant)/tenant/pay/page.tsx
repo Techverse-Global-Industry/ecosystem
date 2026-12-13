@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Field, Input, Select, fmt, intlLocale } from "@techverse/ui";
+import { convertUp } from "@techverse/platform-payments";
 import {
   getTenantDashboard,
+  housingNairaRate,
   MAX_MONTHS_PER_PAYMENT,
   nextPeriodStart,
   rentPeriod,
@@ -11,7 +13,8 @@ import { getT } from "../../../../i18n/server.ts";
 import { db } from "../../../../server/db.ts";
 import { fcfa } from "../../../../server/format.ts";
 import { requirePageRole } from "../../../../server/guard.ts";
-import { momoAccount } from "../../../../server/payment.ts";
+import { momoAccount, nairaAccount } from "../../../../server/payment.ts";
+import { CurrencyChoice } from "../../../../components/tenant/currency-choice.tsx";
 import { payRentAction } from "../../../../server/actions/tenant.ts";
 import { ActionForm } from "../../../../components/action-form.tsx";
 import { SiteHeader } from "../../../../components/site/header.tsx";
@@ -43,6 +46,10 @@ export default async function PayRent() {
     return { months, end, total: t.rentAmount.mul(months) };
   });
   const momo = momoAccount();
+  const bank = nairaAccount();
+  const fx = bank ? await housingNairaRate(db) : null;
+  const ngn = (total: { toFixed(n: number): string }) =>
+    fx ? `₦${Number(convertUp(total.toFixed(2), fx.rate)).toLocaleString(intlLocale(locale))}` : "";
   return (
     <main>
       <SiteHeader />
@@ -71,6 +78,33 @@ export default async function PayRent() {
             <p className="text-warning">{m.notConfigured}</p>
           )}
         </div>
+        {bank && fx && (
+          <div className="mt-3 rounded-2xl border border-border bg-surface-2 p-4 text-sm">
+            <p className="font-semibold">{m.nairaTitle}</p>
+            <dl className="mt-2 grid gap-2 sm:grid-cols-3">
+              <div>
+                <dt className="text-text-muted">{m.bankName}</dt>
+                <dd className="font-medium">{bank.bank}</dd>
+              </div>
+              <div>
+                <dt className="text-text-muted">{m.accountNumber}</dt>
+                <dd className="font-mono text-lg font-semibold tracking-wide">{bank.number}</dd>
+              </div>
+              <div>
+                <dt className="text-text-muted">{m.accountName}</dt>
+                <dd className="font-medium">{bank.name}</dd>
+              </div>
+            </dl>
+            <p className="mt-2 text-xs text-text-muted">
+              {fmt(m.nairaRate, {
+                rate: Number(fx.rate).toLocaleString(intlLocale(locale), {
+                  maximumFractionDigits: 4,
+                }),
+                date: day(fx.effectiveAt),
+              })}
+            </p>
+          </div>
+        )}
         <div className="mt-6">
           <ActionForm action={payRentAction} submit={m.submit}>
             <input type="hidden" name="tenancyId" value={t.id} />
@@ -86,11 +120,13 @@ export default async function PayRent() {
                       <option key={o.months} value={o.months}>
                         {o.months === 1 ? m.oneMonth : fmt(m.nMonths, { n: o.months })} ·{" "}
                         {fmt(m.until, { date: day(o.end) })} · {fcfa(o.total)}
+                        {fx ? ` (${ngn(o.total)})` : ""}
                       </option>
                     ))}
                   </Select>
                 )}
               </Field>
+              {bank && fx && <CurrencyChoice />}
               <Field label={m.paidOn}>
                 {({ id }) => (
                   <Input id={id} name="paidOn" type="date" defaultValue={iso(new Date())} />

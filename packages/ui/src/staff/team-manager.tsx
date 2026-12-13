@@ -4,6 +4,8 @@ import { Check, Copy, Link2, MessageCircle, UserMinus, UserPlus } from "lucide-r
 import { Badge } from "../components/badge.tsx";
 import { Button } from "../components/button.tsx";
 import { Field, Input, Select } from "../components/form.tsx";
+import { fmt, intlLocale } from "../i18n/locale.ts";
+import { useLocale, useUiText } from "../i18n/provider.tsx";
 
 export interface TeamMember {
   membershipId: string;
@@ -58,8 +60,10 @@ function LinkCard({
   link: NonNullable<TeamState>["link"] & {};
   appName: string;
 }) {
+  const ui = useUiText();
+  const locale = useLocale();
   const [copied, setCopied] = useState(false);
-  const expires = new Date(link.expiresAt).toLocaleString("en-GB", {
+  const expires = new Date(link.expiresAt).toLocaleString(intlLocale(locale), {
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -67,16 +71,18 @@ function LinkCard({
     minute: "2-digit",
     timeZone: "Africa/Porto-Novo",
   });
-  const message = `Hi ${link.name}, here is your ${appName} access. Open this link to set your password (it works once, until ${expires}): ${link.url}`;
+  const message = fmt(ui.teamWhatsappText, {
+    name: link.name,
+    app: appName,
+    date: expires,
+    url: link.url,
+  });
   return (
     <div role="status" className="rounded-xl border border-success/30 bg-success-soft p-4 text-sm">
-      <p className="font-medium text-text">Send this link to {link.name}</p>
-      <p className="mt-1 text-text-muted">
-        It works once and expires {expires} (Benin time). Anyone with it can set the password, so
-        send it only to them. They’ll set up two-factor when they first sign in.
-      </p>
+      <p className="font-medium text-text">{fmt(ui.teamSendTo, { name: link.name })}</p>
+      <p className="mt-1 text-text-muted">{fmt(ui.teamLinkNote, { date: expires })}</p>
       <label className="mt-3 block">
-        <span className="sr-only">Set-password link</span>
+        <span className="sr-only">{ui.teamLinkLabel}</span>
         <Input
           readOnly
           value={link.url}
@@ -92,7 +98,7 @@ function LinkCard({
           icon={copied ? <Check className="size-4" /> : <Copy className="size-4" />}
           onClick={() => navigator.clipboard.writeText(link.url).then(() => setCopied(true))}
         >
-          {copied ? "Copied" : "Copy link"}
+          {copied ? ui.copied : ui.teamCopyLink}
         </Button>
         <a
           href={`https://wa.me/?text=${encodeURIComponent(message)}`}
@@ -100,7 +106,7 @@ function LinkCard({
           rel="noopener noreferrer"
           className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium text-accent hover:underline"
         >
-          <MessageCircle className="size-4" /> Send on WhatsApp
+          <MessageCircle className="size-4" /> {ui.teamWhatsapp}
         </a>
       </div>
     </div>
@@ -118,6 +124,7 @@ function MemberRow({
   linkAction: Action;
   removeAction: Action;
 }) {
+  const ui = useUiText();
   const [linkState, link, linking] = useActionState(linkAction, null);
   const [removeState, remove, removing] = useActionState(removeAction, null);
   return (
@@ -125,17 +132,17 @@ function MemberRow({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="font-medium">
-            {m.displayName} {m.isMe && <span className="text-text-muted">(you)</span>}
+            {m.displayName} {m.isMe && <span className="text-text-muted">{ui.teamYou}</span>}
           </p>
           <p className="truncate text-sm text-text-muted">{m.email}</p>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             <Badge tone="info">{roleLabels[m.role] ?? m.role}</Badge>
             {!m.hasSignedUp ? (
-              <Badge tone="warning">Hasn’t set a password yet</Badge>
+              <Badge tone="warning">{ui.teamNoPassword}</Badge>
             ) : m.twoFactorEnabled ? (
-              <Badge tone="success">2FA on</Badge>
+              <Badge tone="success">{ui.team2faOn}</Badge>
             ) : (
-              <Badge tone="neutral">2FA not set up</Badge>
+              <Badge tone="neutral">{ui.team2faOff}</Badge>
             )}
           </div>
         </div>
@@ -149,14 +156,14 @@ function MemberRow({
               loading={linking}
               icon={<Link2 className="size-4" />}
             >
-              {m.hasSignedUp ? "Password reset link" : "New set-up link"}
+              {m.hasSignedUp ? ui.teamResetLink : ui.teamSetupLink}
             </Button>
           </form>
           {!m.isMe && (
             <form
               action={remove}
               onSubmit={(e) => {
-                if (!confirm(`Remove ${m.displayName}’s access? They’ll be signed out at once.`))
+                if (!confirm(fmt(ui.teamRemoveConfirm, { name: m.displayName })))
                   e.preventDefault();
               }}
             >
@@ -168,7 +175,7 @@ function MemberRow({
                 loading={removing}
                 icon={<UserMinus className="size-4" />}
               >
-                Remove
+                {ui.teamRemove}
               </Button>
             </form>
           )}
@@ -202,6 +209,7 @@ export function TeamManager({
   linkAction: Action;
   removeAction: Action;
 }) {
+  const ui = useUiText();
   const [state, add, adding] = useActionState(addAction, null);
   const roleLabels: Record<string, string> = {
     __app: appName,
@@ -214,10 +222,10 @@ export function TeamManager({
         className="rounded-2xl border border-border bg-surface p-5"
       >
         <h2 id="team-list" className="font-display text-lg font-semibold">
-          Team · {members.length}
+          {fmt(ui.teamTitle, { n: members.length })}
         </h2>
         {members.length === 0 ? (
-          <p className="mt-3 text-sm text-text-muted">Nobody yet.</p>
+          <p className="mt-3 text-sm text-text-muted">{ui.teamNobody}</p>
         ) : (
           <ul className="divide-y divide-border">
             {members.map((m) => (
@@ -237,21 +245,19 @@ export function TeamManager({
         className="rounded-2xl border border-border bg-surface p-5"
       >
         <h2 id="team-add" className="font-display text-lg font-semibold">
-          Add a person
+          {ui.teamAdd}
         </h2>
-        <p className="mt-1 text-sm text-text-muted">
-          You’ll get a one-time link to send them. They set their own password.
-        </p>
+        <p className="mt-1 text-sm text-text-muted">{ui.teamAddLead}</p>
         <form action={add} className="mt-4 flex flex-col gap-4">
-          <Field label="Full name" error={state?.fieldErrors?.displayName}>
+          <Field label={ui.teamFullName} error={state?.fieldErrors?.displayName}>
             {({ id }) => <Input id={id} name="displayName" autoComplete="off" required />}
           </Field>
-          <Field label="Email" error={state?.fieldErrors?.email}>
+          <Field label={ui.teamEmail} error={state?.fieldErrors?.email}>
             {({ id }) => <Input id={id} name="email" type="email" autoComplete="off" required />}
           </Field>
           {roles.length > 1 ? (
             <Field
-              label="Role"
+              label={ui.teamRole}
               hint={roles
                 .map((r) => r.hint && `${r.label}: ${r.hint}`)
                 .filter(Boolean)
@@ -274,7 +280,7 @@ export function TeamManager({
           {state?.link && <LinkCard link={state.link} appName={appName} />}
           <div>
             <Button type="submit" loading={adding} icon={<UserPlus className="size-4" />}>
-              Add and get link
+              {ui.teamAddButton}
             </Button>
           </div>
         </form>

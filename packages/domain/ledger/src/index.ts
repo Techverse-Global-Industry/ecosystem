@@ -37,3 +37,4 @@ export {
   PAGE as LEDGER_PAGE,
   AUDIT_PAGE,
 } from "./ledger.ts";
+export { currentRate, setExchangeRate, SetRateInput, FX_PAIR } from "./fx.ts";

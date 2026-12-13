@@ -1,5 +1,6 @@
+import { getT } from "../../../../i18n/server.ts";
 import type { Metadata } from "next";
-import { Field, Input, StatusBadge, Textarea } from "@techverse/ui";
+import { Field, Input, StatusBadge, Textarea, fmt } from "@techverse/ui";
 import { listOnboardingQueue } from "@techverse/domain-tenancy";
 import { db } from "../../../../server/db.ts";
 import { dateTime } from "../../../../server/format.ts";
@@ -7,24 +8,24 @@ import { requirePageRole } from "../../../../server/guard.ts";
 import { reviewOnboardingAction } from "../../../../server/actions/admin.ts";
 import { ActionForm } from "../../../../components/action-form.tsx";
 
-export const metadata: Metadata = { title: "Onboarding" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).t.admin.onboardingTitle };
+}
 
 /** QR onboarding submissions waiting for verification (spec §13, §44 C). */
 export default async function Onboarding() {
   const actor = await requirePageRole(["HOUSING_ADMIN"], "/admin/onboarding");
-  const queue = await listOnboardingQueue(db, actor);
+  const [queue, { t, locale }] = await Promise.all([listOnboardingQueue(db, actor), getT()]);
+  const a = t.admin;
   return (
     <div className="max-w-4xl space-y-6">
       <div>
-        <h1 className="font-display text-2xl font-bold">Onboarding to verify</h1>
-        <p className="text-sm text-text-muted">
-          Check the person’s identity and details before linking them to the unit. Approving creates
-          the tenancy and opens their dashboard.
-        </p>
+        <h1 className="font-display text-2xl font-bold">{a.onboardingTitle}</h1>
+        <p className="text-sm text-text-muted">{a.onboardingLead}</p>
       </div>
       {queue.length === 0 && (
         <p className="rounded-2xl border border-dashed border-border p-8 text-center text-text-muted">
-          Nothing waiting.
+          {a.nothingWaiting}
         </p>
       )}
       {queue.map((o) => {
@@ -44,34 +45,34 @@ export default async function Onboarding() {
               </div>
               <StatusBadge
                 status="PENDING_VERIFICATION"
-                label={`Submitted ${dateTime(o.createdAt)}`}
+                label={fmt(a.submittedAt, { date: dateTime(o.createdAt, locale) })}
               />
             </div>
             <dl className="mt-3 grid gap-1 text-sm sm:grid-cols-2">
               <div>
-                <dt className="text-text-subtle">Occupation</dt>
+                <dt className="text-text-subtle">{a.occupation}</dt>
                 <dd>{form.occupation || "—"}</dd>
               </div>
               <div>
-                <dt className="text-text-subtle">Emergency contact</dt>
+                <dt className="text-text-subtle">{a.emergency}</dt>
                 <dd>{form.emergencyContact}</dd>
               </div>
             </dl>
             {occupied && (
               <p className="mt-3 rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning">
-                This unit already has an active tenancy.
+                {a.unitTaken}
               </p>
             )}
             <div className="mt-4 grid gap-4 lg:grid-cols-2">
               <ActionForm
                 action={reviewOnboardingAction}
-                submit="Verify & link tenancy"
+                submit={a.verifyLink}
                 size="sm"
                 className="grid gap-2 rounded-xl bg-surface-2 p-3 sm:grid-cols-2 sm:items-end"
               >
                 <input type="hidden" name="onboardingId" value={o.id} />
                 <input type="hidden" name="decision" value="approve" />
-                <Field label="Start">
+                <Field label={a.start}>
                   {({ id }) => (
                     <Input
                       id={id}
@@ -81,7 +82,7 @@ export default async function Onboarding() {
                     />
                   )}
                 </Field>
-                <Field label="Rent (F)">
+                <Field label={a.rent}>
                   {({ id }) => (
                     <Input
                       id={id}
@@ -91,13 +92,10 @@ export default async function Onboarding() {
                     />
                   )}
                 </Field>
-                <Field label="Due day">
+                <Field label={a.dueDay}>
                   {({ id }) => <Input id={id} name="dueDay" inputMode="numeric" defaultValue="1" />}
                 </Field>
-                <Field
-                  label="Next rent due"
-                  hint="Existing tenants only. Leave blank for new ones."
-                >
+                <Field label={a.nextDue} hint={a.nextDueHint}>
                   {({ id, describedBy }) => (
                     <Input id={id} name="nextDueDate" type="date" aria-describedby={describedBy} />
                   )}
@@ -105,14 +103,14 @@ export default async function Onboarding() {
               </ActionForm>
               <ActionForm
                 action={reviewOnboardingAction}
-                submit="Reject"
+                submit={a.reject}
                 variant="secondary"
                 size="sm"
                 className="flex flex-col gap-2 rounded-xl bg-surface-2 p-3"
               >
                 <input type="hidden" name="onboardingId" value={o.id} />
                 <input type="hidden" name="decision" value="reject" />
-                <Field label="Reason (shown to the person)">
+                <Field label={a.reasonPerson}>
                   {({ id }) => <Textarea id={id} name="reason" className="min-h-16" />}
                 </Field>
               </ActionForm>

@@ -196,6 +196,7 @@ export async function reviewEvent(
         type: "event.rejected",
         title: "Event not approved",
         body: `“${e.title}”: ${decision.reason.trim()}`,
+        fr: { title: "Événement non approuvé", body: `« ${e.title} » : ${decision.reason.trim()}` },
         related: { type: "HousingEvent", id },
       });
       return;
@@ -250,6 +251,10 @@ export async function reviewEvent(
       type: "event.published",
       title: "Event published",
       body: `“${e.title}” is now live on TG Housing and TechVerse Global.`,
+      fr: {
+        title: "Événement publié",
+        body: `« ${e.title} » est maintenant en ligne sur TG Housing et TechVerse Global.`,
+      },
       related: { type: "HousingEvent", id },
     });
   });

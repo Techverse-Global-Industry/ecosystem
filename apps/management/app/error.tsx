@@ -1,7 +1,8 @@
 "use client";
 import { useEffect } from "react";
 import { TriangleAlert } from "lucide-react";
-import { Button, ButtonLink, ErrorState } from "@techverse/ui";
+import { Button, ButtonLink, ErrorState, fmt } from "@techverse/ui";
+import { useT } from "../i18n/client.ts";
 
 /** Route-level error state: the shell stays, the user can retry or go home. */
 export default function RouteError({
@@ -11,6 +12,7 @@ export default function RouteError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const t = useT().errors;
   useEffect(() => {
     console.error(error);
   }, [error]);
@@ -22,17 +24,13 @@ export default function RouteError({
       <ErrorState
         className="w-full"
         icon={<TriangleAlert className="size-6" />}
-        title="Something went wrong"
-        description={
-          error.digest
-            ? `Nothing you entered was lost unless you were mid-way through a form. If it keeps happening, quote reference ${error.digest}.`
-            : "Nothing you entered was lost unless you were mid-way through a form. Please try again."
-        }
+        title={t.title}
+        description={error.digest ? fmt(t.bodyRef, { ref: error.digest }) : t.body}
         action={
           <div className="flex flex-wrap justify-center gap-2">
-            <Button onClick={reset}>Try again</Button>
+            <Button onClick={reset}>{t.retry}</Button>
             <ButtonLink href="/" variant="secondary">
-              Back to overview
+              {t.home}
             </ButtonLink>
           </div>
         }

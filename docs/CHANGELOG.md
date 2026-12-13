@@ -1,5 +1,22 @@
 # Changelog
 
+## Naira payments, bilingual staff screens, language-aware notifications, browser tests (2026-12-13)
+
+- **Naira (D-071):**
+  - TG Management admins set the naira rate on the Businesses page; it reaches TechVerse and TG Housing through the outbox (`exchange-rate.set` v1).
+  - Order and rent pages show "Send ₦X" with the Jaiz Bank account. Payers choose MoMo (FCFA) or naira; naira must cover the price at today's rate.
+  - Payments and ledger transactions keep the FCFA owed plus the naira sent and the rate. Migration `naira_rate_and_locale`.
+- **English/French everywhere (D-068):**
+  - The switch is now on every screen: all of TG Management, the housing admin, the TechVerse content admin, event creators and every sign-in screen.
+  - Status badges, the Team page, tables and the command palette follow the language.
+- **Notifications in each person's language:** reminders and payment and event updates are written in both languages. The language comes from the switch (saved on the account) or the language at sign-in; French if unknown.
+- **Browser tests (D-072):** `pnpm e2e`, 19 Playwright tests that sign in as each role and try forbidden actions. Acceptance criterion 17 is now PASS.
+- **Errors in the visitor's language:** payment, rent and team errors are worded from error codes, not English text.
+- **Tests:** 145 unit and integration tests (4 new naira end-to-end, 3 conversion, 2 language) plus the 19 browser tests, all passing.
+- **Checked in the browser (phone size):**
+  - set a test rate of 2.65 in the French TG Management screen
+  - a new 8 000 FCFA order showed "Envoyez ₦21 200" with the Jaiz Bank details, no sideways scrolling
+
 ## Your launch answers: team, Google, English/French, rent (2026-12-12)
 
 - **English and French (D-068):** an EN | FR switch in the header of TechVerse Global and TG Housing. All public pages, sign-in, accounts, the tenant dashboard, rent payment, QR onboarding and error pages are translated. The first visit follows the browser's language, else French. Admin areas stay in English for now.

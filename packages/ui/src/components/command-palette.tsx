@@ -1,4 +1,6 @@
 "use client";
+import { useUiText } from "../i18n/provider.tsx";
+import { fmt } from "../i18n/locale.ts";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Search, CornerDownLeft } from "lucide-react";
 import { cn } from "../cn.ts";
@@ -19,13 +21,14 @@ export function CommandPalette({
   commands,
   open,
   onOpenChange,
-  placeholder = "Search records, actions, people…",
+  placeholder,
 }: {
   commands: Command[];
   open: boolean;
   onOpenChange: (o: boolean) => void;
   placeholder?: string;
 }) {
+  const ui = useUiText();
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
   const ref = useRef<HTMLDialogElement>(null);
@@ -80,7 +83,7 @@ export function CommandPalette({
       ref={ref}
       onClose={() => onOpenChange(false)}
       onClick={(e) => e.target === ref.current && onOpenChange(false)}
-      aria-label="Command palette"
+      aria-label={ui.paletteLabel}
       className="mx-auto mt-[12vh] w-[min(640px,calc(100vw-2rem))] max-w-none overflow-hidden rounded-2xl border border-border bg-bg-elevated p-0 text-text shadow-2xl backdrop:bg-[var(--tv-overlay)] backdrop:backdrop-blur-sm"
     >
       <div className="flex items-center gap-3 border-b border-border px-4">
@@ -104,8 +107,8 @@ export function CommandPalette({
               run(results[active]);
             }
           }}
-          placeholder={placeholder}
-          aria-label="Search commands"
+          placeholder={placeholder ?? ui.palettePlaceholder}
+          aria-label={ui.paletteSearch}
           role="combobox"
           aria-expanded="true"
           aria-controls="tv-cmd-list"
@@ -116,7 +119,9 @@ export function CommandPalette({
       </div>
       <div id="tv-cmd-list" role="listbox" className="max-h-[50vh] overflow-y-auto p-2">
         {groups.length === 0 && (
-          <p className="px-3 py-8 text-center text-sm text-text-muted">No matches for “{q}”.</p>
+          <p className="px-3 py-8 text-center text-sm text-text-muted">
+            {fmt(ui.noMatches, { q })}
+          </p>
         )}
         {groups.map(([group, items]) => (
           <div key={group} className="mb-1">

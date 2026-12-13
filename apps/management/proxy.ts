@@ -15,6 +15,7 @@ const OPEN = [
   "/no-access",
   "/design",
   "/api/auth",
+  "/api/locale",
 ];
 
 export function proxy(req: NextRequest) {

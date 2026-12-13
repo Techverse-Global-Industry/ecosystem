@@ -12,12 +12,13 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@techverse/platform-contracts": "workspace:*",
-    "@techverse/platform-db": "workspace:*",
-    "@techverse/platform-outbox": "workspace:*",
     "@techverse/platform-audit": "workspace:*",
     "@techverse/platform-auth": "workspace:*",
+    "@techverse/platform-contracts": "workspace:*",
+    "@techverse/platform-db": "workspace:*",
     "@techverse/platform-notifications": "workspace:*",
+    "@techverse/platform-outbox": "workspace:*",
+    "@techverse/platform-payments": "workspace:*",
     "zod": "^4.1.0"
   },
   "devDependencies": {

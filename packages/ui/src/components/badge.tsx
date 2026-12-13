@@ -55,7 +55,7 @@ export function Badge({
  * Tones for every workflow status in the schema. Apps pass the raw status; the
  * label is humanised. (Keeps status colours identical across products.)
  */
-const STATUS_TONES: Record<string, Tone> = {
+export const STATUS_TONES: Record<string, Tone> = {
   // payments / transactions
   DRAFT: "neutral",
   PENDING_VERIFICATION: "warning",
@@ -102,22 +102,6 @@ const STATUS_TONES: Record<string, Tone> = {
 export function humanizeStatus(status: string): string {
   const s = status.toLowerCase().replace(/_/g, " ");
   return s.charAt(0).toUpperCase() + s.slice(1);
-}
-
-export function StatusBadge({
-  status,
-  label,
-  className,
-}: {
-  status: string;
-  label?: string;
-  className?: string;
-}) {
-  return (
-    <Badge tone={STATUS_TONES[status] ?? "neutral"} dot className={className}>
-      {label ?? humanizeStatus(status)}
-    </Badge>
-  );
 }
 
 /**

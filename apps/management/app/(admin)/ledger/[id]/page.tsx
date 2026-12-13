@@ -1,8 +1,18 @@
+import { getT } from "../../../../i18n/server.ts";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, FileImage, FileText, MessageSquare, Receipt } from "lucide-react";
-import { Input, StatusBadge, Textarea, Timeline, cn } from "@techverse/ui";
+import {
+  Input,
+  StatusBadge,
+  Textarea,
+  Timeline,
+  cn,
+  fmt,
+  intlLocale,
+  STATUS_LABELS,
+} from "@techverse/ui";
 import { getTransaction, policies } from "@techverse/domain-ledger";
 import { listComments } from "@techverse/domain-ops";
 import { ActionForm } from "../../../../components/forms/action-form.tsx";
@@ -16,10 +26,12 @@ import {
 } from "../../../../server/actions/ledger.ts";
 import { auditLabel } from "../../../../server/audit-labels.ts";
 import { db } from "../../../../server/db.ts";
-import { dateTime, day, fcfa, SOURCE } from "../../../../server/format.ts";
+import { dateTime, day, fcfa } from "../../../../server/format.ts";
 import { requirePageRole } from "../../../../server/guard.ts";
 
-export const metadata: Metadata = { title: "Transaction" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).t.txn.title };
+}
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export default async function TransactionPage({ params }: { params: Promise<{ id: string }> }) {
@@ -31,22 +43,40 @@ export default async function TransactionPage({ params }: { params: Promise<{ id
     listComments(db, actor, "TRANSACTION", id),
   ]);
   if (!t) notFound();
+  const { t: msg, locale } = await getT();
+  const m = msg.txn;
   const fields: [string, React.ReactNode][] = [
-    ["Business", t.businessEntity.name],
-    ["Category", t.category.name],
-    ["Date", day(t.occurredAt)],
-    ["Amount", `${fcfa(t.amount)} (${t.currency})`],
-    [t.direction === "INCOME" ? "Received from" : "Paid to", t.customerRef?.displayName ?? "—"],
-    ["Property", t.propertyRef?.label ?? "—"],
-    ["Payment method", t.paymentMethod ?? "—"],
+    [m.business, t.businessEntity.name],
+    [m.category, t.category.name],
+    [m.date, day(t.occurredAt, locale)],
+    [m.amount, `${fcfa(t.amount)} (${t.currency})`],
+    ...(t.foreignAmount && t.exchangeRate
+      ? ([
+          [
+            m.paidNaira,
+            fmt(msg.verification.nairaLine, {
+              naira: `₦${Number(t.foreignAmount.toFixed(2)).toLocaleString("fr-FR")}`,
+              rate: Number(t.exchangeRate.toFixed(6)).toLocaleString(intlLocale(locale), {
+                maximumFractionDigits: 4,
+              }),
+            }),
+          ],
+        ] as [string, React.ReactNode][])
+      : []),
+    [t.direction === "INCOME" ? m.receivedFrom : m.paidTo, t.customerRef?.displayName ?? "—"],
+    [m.property, t.propertyRef?.label ?? "—"],
+    [m.method, (t.paymentMethod && msg.method[t.paymentMethod]) ?? t.paymentMethod ?? "—"],
     [
-      "Payment reference",
+      m.reference,
       t.paymentReference ? <span className="font-mono text-xs">{t.paymentReference}</span> : "—",
     ],
-    ["Source", SOURCE[t.sourceSystem]],
-    ["Submitted by", t.submittedByName ?? "—"],
-    ["Recorded", dateTime(t.createdAt)],
-    ["Verified by", t.verifiedByName ? `${t.verifiedByName} · ${dateTime(t.verifiedAt!)}` : "—"],
+    [m.source, msg.source[t.sourceSystem]],
+    [m.submittedBy, t.submittedByName ?? "—"],
+    [m.recorded, dateTime(t.createdAt, locale)],
+    [
+      m.verifiedBy,
+      t.verifiedByName ? `${t.verifiedByName} · ${dateTime(t.verifiedAt!, locale)}` : "—",
+    ],
   ];
   const fromManagement = t.sourceSystem === "MANAGEMENT";
   return (
@@ -55,14 +85,14 @@ export default async function TransactionPage({ params }: { params: Promise<{ id
         href="/ledger"
         className="mb-3 inline-flex items-center gap-1 text-sm text-text-muted hover:text-text"
       >
-        <ArrowLeft className="size-4" /> Ledger
+        <ArrowLeft className="size-4" /> {m.back}
       </Link>
       <PageHeader
         title={t.reference}
         description={
           <span className="inline-flex flex-wrap items-center gap-2">
-            <StatusBadge status={t.status} /> {t.direction === "INCOME" ? "Income" : "Expense"} ·{" "}
-            {t.category.name}
+            <StatusBadge status={t.status} />{" "}
+            {t.direction === "INCOME" ? msg.common.income : msg.common.expense} · {t.category.name}
           </span>
         }
         actions={
@@ -81,37 +111,38 @@ export default async function TransactionPage({ params }: { params: Promise<{ id
 
       {t.adjusts && (
         <p className="mb-4 rounded-lg bg-accent-soft px-3 py-2 text-sm text-accent">
-          Correction of{" "}
+          {m.correctionOf}{" "}
           <Link href={`/ledger/${t.adjusts.id}`} className="font-mono underline">
             {t.adjusts.reference}
           </Link>{" "}
-          (was {fcfa(t.adjusts.amount)}). Once verified, the original is marked adjusted and only
-          this record counts.
+          {fmt(m.correctionWas, { amount: fcfa(t.adjusts.amount) })}
         </p>
       )}
       {t.adjustments.length > 0 && (
         <div className="mb-4 rounded-lg border border-border px-3 py-2 text-sm">
-          Corrections:{" "}
+          {m.corrections}{" "}
           {t.adjustments.map((a, i) => (
             <span key={a.id}>
               {i > 0 && ", "}
               <Link href={`/ledger/${a.id}`} className="font-mono text-accent hover:underline">
                 {a.reference}
               </Link>{" "}
-              ({fcfa(a.amount)}, {a.status.toLowerCase().replace(/_/g, " ")})
+              ({fcfa(a.amount)}, {STATUS_LABELS[locale][a.status] ?? a.status})
             </span>
           ))}
         </div>
       )}
       {t.rejectionReason && (
         <p className="mb-4 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
-          {t.status === "CANCELLED" ? "Cancelled" : "Rejected"}: {t.rejectionReason}
+          {fmt(t.status === "CANCELLED" ? m.cancelledReason : m.rejectedReason, {
+            reason: t.rejectionReason,
+          })}
         </p>
       )}
 
       <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
         <div className="space-y-4">
-          <Panel title="Details">
+          <Panel title={m.details}>
             <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
               {fields.map(([k, v]) => (
                 <div key={k} className="min-w-0">
@@ -127,9 +158,9 @@ export default async function TransactionPage({ params }: { params: Promise<{ id
             )}
           </Panel>
 
-          <Panel title="Evidence">
+          <Panel title={m.evidence}>
             {t.evidence.length === 0 ? (
-              <p className="text-sm text-text-muted">No files attached.</p>
+              <p className="text-sm text-text-muted">{m.noFiles}</p>
             ) : (
               <ul className="grid gap-2 sm:grid-cols-2">
                 {t.evidence.map((e, i) => (
@@ -146,7 +177,7 @@ export default async function TransactionPage({ params }: { params: Promise<{ id
                         <FileImage className="size-4 text-text-muted" />
                       )}
                       <span className="flex-1 truncate">
-                        File {i + 1} · {e.contentType.split("/")[1]}
+                        {fmt(m.file, { n: i + 1, type: e.contentType.split("/")[1] ?? "" })}
                       </span>
                       <span className="text-xs text-text-subtle">
                         {Math.ceil(Number(e.sizeBytes) / 1024)} KB
@@ -156,12 +187,10 @@ export default async function TransactionPage({ params }: { params: Promise<{ id
                 ))}
               </ul>
             )}
-            <p className="mt-3 text-xs text-text-subtle">
-              Check against the Mobile Money or bank statement. A screenshot is evidence, not proof.
-            </p>
+            <p className="mt-3 text-xs text-text-subtle">{m.checkStatement}</p>
           </Panel>
 
-          <Panel title={`Comments · ${comments.length}`}>
+          <Panel title={fmt(msg.common.commentsCount, { n: comments.length })}>
             {comments.length > 0 && (
               <ul className="mb-4 space-y-3">
                 {comments.map((c) => (
@@ -173,7 +202,7 @@ export default async function TransactionPage({ params }: { params: Promise<{ id
                     <div className="min-w-0">
                       <p className="text-xs text-text-subtle">
                         <span className="font-medium text-text">{c.authorLabel}</span> ·{" "}
-                        {dateTime(c.createdAt)}
+                        {dateTime(c.createdAt, locale)}
                       </p>
                       <p className="mt-0.5 text-sm whitespace-pre-line">{c.body}</p>
                     </div>
@@ -181,18 +210,23 @@ export default async function TransactionPage({ params }: { params: Promise<{ id
                 ))}
               </ul>
             )}
-            <ActionForm action={commentAction} submit="Add comment" size="sm" variant="secondary">
+            <ActionForm
+              action={commentAction}
+              submit={msg.common.addComment}
+              size="sm"
+              variant="secondary"
+            >
               <input type="hidden" name="targetType" value="TRANSACTION" />
               <input type="hidden" name="targetId" value={t.id} />
               <label htmlFor="c-body" className="sr-only">
-                Comment
+                {msg.common.comment}
               </label>
               <Textarea
                 id="c-body"
                 name="body"
                 required
                 maxLength={4000}
-                placeholder="Add context for the other admins. Comments can’t be edited or deleted."
+                placeholder={m.commentPlaceholder}
                 className="min-h-20"
               />
             </ActionForm>
@@ -201,11 +235,11 @@ export default async function TransactionPage({ params }: { params: Promise<{ id
 
         <div className="space-y-4">
           {t.status === "PENDING_VERIFICATION" && (
-            <Panel title="Decision">
+            <Panel title={m.decision}>
               <p className="mb-3 text-sm text-text-muted">
                 {fromManagement
-                  ? "Recorded in TG Management."
-                  : `Submitted in ${SOURCE[t.sourceSystem]}. The payer is told the result.`}
+                  ? m.recordedHere
+                  : fmt(m.submittedIn, { app: msg.source[t.sourceSystem] ?? "" })}
               </p>
               <DecisionForm
                 transactionId={t.id}
@@ -214,38 +248,35 @@ export default async function TransactionPage({ params }: { params: Promise<{ id
             </Panel>
           )}
           {t.status === "DRAFT" && (
-            <Panel title="Draft">
-              <ActionForm action={submitDraftAction} submit="Send for verification" size="sm">
+            <Panel title={m.draft}>
+              <ActionForm action={submitDraftAction} submit={m.sendForVerification} size="sm">
                 <input type="hidden" name="id" value={t.id} />
               </ActionForm>
             </Panel>
           )}
           {fromManagement && (t.status === "DRAFT" || t.status === "PENDING_VERIFICATION") && (
-            <Panel title="Cancel this record">
-              <ActionForm action={cancelAction} submit="Cancel record" size="sm" variant="danger">
+            <Panel title={m.cancelTitle}>
+              <ActionForm action={cancelAction} submit={m.cancelRecord} size="sm" variant="danger">
                 <input type="hidden" name="id" value={t.id} />
                 <label htmlFor="cancel-r" className="text-xs text-text-muted">
-                  Reason (kept in the audit trail)
+                  {m.cancelReason}
                 </label>
                 <Input id="cancel-r" name="reason" required minLength={5} className="h-10" />
               </ActionForm>
             </Panel>
           )}
           {t.status === "VERIFIED" && (
-            <Panel title="Correct this record">
-              <p className="mb-3 text-sm text-text-muted">
-                Verified records are never edited. A correction is a new record that must be
-                verified before it replaces this one.
-              </p>
+            <Panel title={m.correctTitle}>
+              <p className="mb-3 text-sm text-text-muted">{m.correctBody}</p>
               <ActionForm
                 action={adjustAction}
-                submit="Request correction"
+                submit={m.requestCorrection}
                 size="sm"
                 variant="secondary"
               >
                 <input type="hidden" name="id" value={t.id} />
                 <label htmlFor="adj-a" className="text-xs text-text-muted">
-                  Correct amount (FCFA)
+                  {m.correctAmount}
                 </label>
                 <Input
                   id="adj-a"
@@ -256,18 +287,18 @@ export default async function TransactionPage({ params }: { params: Promise<{ id
                   defaultValue={t.amount.toFixed(0)}
                 />
                 <label htmlFor="adj-r" className="text-xs text-text-muted">
-                  What was wrong
+                  {m.whatWrong}
                 </label>
                 <Textarea id="adj-r" name="reason" required minLength={5} className="min-h-16" />
               </ActionForm>
             </Panel>
           )}
-          <Panel title="Receipts">
+          <Panel title={m.receipts}>
             {t.receiptRefs.length === 0 ? (
               <p className="text-sm text-text-muted">
                 {t.status === "VERIFIED" && t.direction === "INCOME"
-                  ? "The source app is issuing its receipt."
-                  : "Issued once verified income."}
+                  ? m.issuing
+                  : m.issuedWhenVerified}
               </p>
             ) : (
               <ul className="space-y-2">
@@ -285,14 +316,14 @@ export default async function TransactionPage({ params }: { params: Promise<{ id
                       <span className="font-mono">{r.receiptNumber}</span>
                     )}
                     <span className="text-xs text-text-subtle">
-                      {SOURCE[r.issuedBy]} · {day(r.issuedAt)}
+                      {msg.source[r.issuedBy]} · {day(r.issuedAt, locale)}
                     </span>
                   </li>
                 ))}
               </ul>
             )}
           </Panel>
-          <Panel title="History">
+          <Panel title={msg.common.history}>
             <Timeline
               items={t.audit.map((a) => ({
                 id: String(a.id),
@@ -303,11 +334,11 @@ export default async function TransactionPage({ params }: { params: Promise<{ id
                     : "neutral",
                 title: (
                   <>
-                    <span className="font-medium">{a.actorLabel}</span> {auditLabel(a.action)}
+                    <span className="font-medium">{a.actorLabel}</span> {auditLabel(a.action, msg)}
                     {a.reason ? ` — “${a.reason}”` : ""}
                   </>
                 ),
-                meta: dateTime(a.occurredAt),
+                meta: dateTime(a.occurredAt, locale),
               }))}
             />
           </Panel>

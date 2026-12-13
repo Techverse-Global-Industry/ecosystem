@@ -51,13 +51,19 @@ export function reminderStageFor(nextDueDate: Date, today: Date): RentReminderSt
 
 const money = (amount: { toFixed(n: number): string }, currency: string) =>
   `${new Intl.NumberFormat("fr-FR").format(Number(amount.toFixed(0))).replace(/\u202f|\u00a0/g, " ")} ${currency === "XOF" ? "F" : currency}`;
-const dayMonth = (d: Date) =>
-  d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+const dayMonth = (d: Date, locale: "en" | "fr" = "en") =>
+  d.toLocaleDateString(locale === "fr" ? "fr-FR" : "en-GB", {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
 
 export function reminderMessage(
   stage: RentReminderStage,
   t: { amount: { toFixed(n: number): string }; currency: string; dueDate: Date; unit: string },
+  locale: "en" | "fr" = "en",
 ) {
+  if (locale === "fr") return reminderMessageFr(stage, t);
   const rent = `Your rent of ${money(t.amount, t.currency)} for ${t.unit}`;
   const how = "Pay by Mobile Money, then submit the reference in your TG Housing portal.";
   switch (stage.key) {
@@ -74,6 +80,31 @@ export function reminderMessage(
       return {
         title: "Rent overdue",
         body: `${rent} was due on ${dayMonth(t.dueDate)} and no payment has been received yet. ${how} If you have already paid, contact TG Housing.`,
+      };
+  }
+}
+
+function reminderMessageFr(
+  stage: RentReminderStage,
+  t: { amount: { toFixed(n: number): string }; currency: string; dueDate: Date; unit: string },
+) {
+  const rent = `Votre loyer de ${money(t.amount, t.currency)} pour ${t.unit}`;
+  const how = "Payez par Mobile Money, puis indiquez la référence dans votre espace TG Housing.";
+  const date = dayMonth(t.dueDate, "fr");
+  switch (stage.key) {
+    case "d10":
+    case "d5":
+    case "d3":
+      return {
+        title: `Loyer dû dans ${-stage.offsetDays} jours`,
+        body: `${rent} est dû le ${date}. ${how}`,
+      };
+    case "due":
+      return { title: "Loyer dû aujourd’hui", body: `${rent} est dû aujourd’hui. ${how}` };
+    case "overdue":
+      return {
+        title: "Loyer en retard",
+        body: `${rent} était dû le ${date} et aucun paiement n’a encore été reçu. ${how} Si vous avez déjà payé, contactez TG Housing.`,
       };
   }
 }
@@ -125,12 +156,14 @@ export async function sendDueRentReminders(
       run.skippedPendingPayment++;
       continue;
     }
-    const msg = reminderMessage(stage, {
+    const facts = {
       amount: t.rentAmount,
       currency: t.currency,
       dueDate: t.nextDueDate!,
       unit: `${t.unit.property.title} — ${t.unit.name}`,
-    });
+    };
+    const msg = reminderMessage(stage, facts);
+    const fr = reminderMessage(stage, facts, "fr");
     for (const channel of channels) {
       try {
         await notify(db, {
@@ -141,6 +174,7 @@ export async function sendDueRentReminders(
           type: `${RENT_REMINDER_TYPE_PREFIX}${stage.key}`,
           title: msg.title,
           body: msg.body,
+          fr,
           related: { type: "Tenancy", id: t.id },
           // The stage's own day: part of the unique key, so each stage is sent once per due date.
           scheduledFor: addDays(t.nextDueDate!, stage.offsetDays),

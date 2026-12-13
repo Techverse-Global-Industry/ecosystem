@@ -1,3 +1,4 @@
+import { getT } from "../../../i18n/server.ts";
 import type { Metadata } from "next";
 import { TeamManager } from "@techverse/ui";
 import { listStaff } from "@techverse/domain-staff";
@@ -10,22 +11,21 @@ import {
 import { db } from "../../../server/db.ts";
 import { requirePageRole } from "../../../server/guard.ts";
 
-export const metadata: Metadata = { title: "Team" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).t.team.title };
+}
 
 /** Equal admins add and remove each other; every change is in the audit trail (D-066). */
 export default async function TeamPage() {
   const actor = await requirePageRole(["MANAGEMENT_ADMIN"], "/team");
-  const members = await listStaff(db, actor, "MANAGEMENT");
+  const [members, { t }] = await Promise.all([listStaff(db, actor, "MANAGEMENT"), getT()]);
   return (
     <div className="mx-auto max-w-6xl">
-      <PageHeader
-        title="Team"
-        description="Every TG Management admin has the same powers. Add someone to give them access; they set their own password and must turn on two-factor before they can do anything."
-      />
+      <PageHeader title={t.team.title} description={t.team.lead} />
       <TeamManager
         appName="TG Management"
         members={members}
-        roles={[{ value: "MANAGEMENT_ADMIN", label: "TG Management admin" }]}
+        roles={[{ value: "MANAGEMENT_ADMIN", label: t.team.role }]}
         addAction={addStaffAction}
         linkAction={staffLinkAction}
         removeAction={removeStaffAction}

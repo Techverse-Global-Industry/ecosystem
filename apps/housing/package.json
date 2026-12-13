@@ -18,6 +18,7 @@
     "@techverse/platform-contracts": "workspace:*",
     "@techverse/platform-db": "workspace:*",
     "@techverse/platform-documents": "workspace:*",
+    "@techverse/platform-payments": "workspace:*",
     "@techverse/platform-storage": "workspace:*",
     "@techverse/ui": "workspace:*",
     "better-auth": "1.7.30",

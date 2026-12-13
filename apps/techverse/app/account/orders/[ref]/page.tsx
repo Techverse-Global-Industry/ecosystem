@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { CheckCircle2, Clock, Download, Receipt, Smartphone } from "lucide-react";
-import { ButtonLink, StatusBadge, fmt } from "@techverse/ui";
-import { getOrderForCustomer } from "@techverse/domain-catalog";
+import { CheckCircle2, Clock, Download, Landmark, Receipt, Smartphone } from "lucide-react";
+import { ButtonLink, StatusBadge, fmt, intlLocale } from "@techverse/ui";
+import { getOrderForCustomer, nairaRate } from "@techverse/domain-catalog";
+import { convertUp } from "@techverse/platform-payments";
 import { SiteHeader } from "../../../../components/site/header.tsx";
 import { PaymentForm } from "../../../../components/catalog/payment-form.tsx";
 import { db } from "../../../../server/db.ts";
 import { fcfa, shortDate } from "../../../../server/format.ts";
 import { requirePageRole } from "../../../../server/guard.ts";
-import { momoAccount } from "../../../../server/payment.ts";
+import { momoAccount, nairaAccount } from "../../../../server/payment.ts";
 import { getT } from "../../../../i18n/server.ts";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -26,6 +27,10 @@ export default async function OrderPage({ params, searchParams }: Props) {
   const m = t.order;
   const last = order.payments[0];
   const momo = momoAccount();
+  const bank = nairaAccount();
+  const fx = bank ? await nairaRate(db) : null;
+  const naira = fx ? convertUp(order.amount.toFixed(2), fx.rate) : null;
+  const ngn = (n: string) => `₦${Number(n).toLocaleString(intlLocale(locale))}`;
   const steps = [
     { label: m.stepCreated, done: true },
     { label: m.stepSubmitted, done: order.status !== "PENDING_PAYMENT" },
@@ -119,12 +124,46 @@ export default async function OrderPage({ params, searchParams }: Props) {
                 {fmt(t.pay.noteRef, { ref: order.reference })}
               </p>
             </div>
+            {bank && fx && naira && (
+              <div className="rounded-2xl border border-border bg-surface p-5">
+                <h2 className="flex items-center gap-2 font-semibold">
+                  <Landmark className="size-4" /> {t.pay.nairaTitle}
+                </h2>
+                <p className="mt-2 font-display text-2xl font-semibold tabular">
+                  {fmt(t.pay.nairaSend, { naira: ngn(naira) })}
+                </p>
+                <p className="text-xs text-text-muted">
+                  {fmt(t.pay.nairaRate, {
+                    fcfa: fcfa(order.amount),
+                    rate: Number(fx.rate).toLocaleString(intlLocale(locale), {
+                      maximumFractionDigits: 4,
+                    }),
+                    date: shortDate(fx.effectiveAt, locale),
+                  })}
+                </p>
+                <dl className="mt-3 grid gap-2 rounded-xl bg-surface-2 p-4 text-sm sm:grid-cols-3">
+                  <div>
+                    <dt className="text-text-muted">{t.pay.bankName}</dt>
+                    <dd className="font-medium">{bank.bank}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-text-muted">{t.pay.accountNumber}</dt>
+                    <dd className="font-mono text-lg font-semibold tracking-wide">{bank.number}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-text-muted">{t.pay.accountName}</dt>
+                    <dd className="font-medium">{bank.name}</dd>
+                  </div>
+                </dl>
+              </div>
+            )}
             <div className="rounded-2xl border border-border bg-surface p-5">
               <h2 className="mb-4 font-semibold">{m.step2}</h2>
               <PaymentForm
                 orderId={order.id}
                 orderReference={order.reference}
                 amount={order.amount.toFixed(0)}
+                naira={naira}
               />
             </div>
           </section>

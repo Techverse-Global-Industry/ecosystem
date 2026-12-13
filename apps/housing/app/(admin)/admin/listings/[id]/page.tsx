@@ -1,3 +1,4 @@
+import { getT } from "../../../../../i18n/server.ts";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
@@ -10,6 +11,7 @@ import {
   Select,
   StatusBadge,
   VerificationBadge,
+  fmt,
 } from "@techverse/ui";
 import { getListingForAdmin, listAgents } from "@techverse/domain-property";
 import { db } from "../../../../../server/db.ts";
@@ -24,7 +26,9 @@ import { ActionForm } from "../../../../../components/action-form.tsx";
 import { ListingForm } from "../../../../../components/admin/listing-form.tsx";
 import { RoomSwitch } from "../../../../../components/admin/room-switch.tsx";
 
-export const metadata: Metadata = { title: "Edit listing" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).t.admin.editListing };
+}
 
 export default async function EditListing({
   params,
@@ -39,24 +43,26 @@ export default async function EditListing({
   const [p, agents] = await Promise.all([getListingForAdmin(db, actor, id), listAgents(db, actor)]);
   if (!p) notFound();
   const saved = (await searchParams).saved;
+  const { t, locale } = await getT();
+  const a = t.admin;
   return (
     <div className="max-w-5xl space-y-8">
       <div>
         <a href="/admin/listings" className="text-sm text-text-muted hover:text-text">
-          ← Listings
+          {a.backListings}
         </a>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
           <h1 className="font-display text-2xl font-bold">{p.title}</h1>
           <div className="flex gap-2">
-            <VerificationBadge verified={p.verification === "VERIFIED"} />
+            <VerificationBadge verified={p.verification === "VERIFIED"} locale={locale} />
             <StatusBadge status={p.listingStatus} />
           </div>
         </div>
         <p className="text-sm text-text-muted">
-          {p.code} · checked {ago(p.lastCheckedAt)} ·{" "}
+          {p.code} · {fmt(a.checked, { when: ago(p.lastCheckedAt, a) })} ·{" "}
           {p.listingStatus === "PUBLISHED" && (
             <a className="text-accent hover:underline" href={`/listings/${p.slug}`}>
-              public page
+              {a.publicPage}
             </a>
           )}
         </p>
@@ -65,7 +71,7 @@ export default async function EditListing({
             role="status"
             className="mt-3 rounded-lg bg-success-soft px-3 py-2 text-sm text-success"
           >
-            Saved.
+            {a.saved}
           </p>
         )}
       </div>
@@ -73,7 +79,7 @@ export default async function EditListing({
       {p.units.length > 0 && (
         <section aria-labelledby="rooms">
           <h2 id="rooms" className="font-semibold">
-            Rooms
+            {a.rooms}
           </h2>
           <ul className="mt-3 grid gap-3 md:grid-cols-3">
             {p.units.map((u) => {
@@ -93,7 +99,7 @@ export default async function EditListing({
                   <RoomSwitch unitId={u.id} propertyId={p.id} current={u.availability} />
                   {u.tenancies[0] && (
                     <p className="text-xs text-text-muted">
-                      Tenant: {u.tenancies[0].tenant.fullName}
+                      {fmt(a.tenant, { name: u.tenancies[0].tenant.fullName })}
                     </p>
                   )}
                   <div className="flex flex-wrap gap-2">
@@ -105,7 +111,7 @@ export default async function EditListing({
                         variant="secondary"
                         icon={<Printer className="size-4" />}
                       >
-                        QR poster
+                        {a.qrPoster}
                       </ButtonLink>
                     )}
                     <form action={issueQrAction.bind(null, u.id, p.id)}>
@@ -115,7 +121,7 @@ export default async function EditListing({
                         variant="ghost"
                         icon={<QrCode className="size-4" />}
                       >
-                        {qr ? "Replace QR" : "Create QR"}
+                        {qr ? a.replaceQr : a.createQr}
                       </Button>
                     </form>
                   </div>
@@ -128,37 +134,37 @@ export default async function EditListing({
 
       <section aria-labelledby="verify" className="rounded-2xl border border-border bg-surface p-4">
         <h2 id="verify" className="font-semibold">
-          Confirm availability yourself
+          {a.confirmTitle}
         </h2>
         <p className="text-sm text-text-muted">
-          Use when TG Housing has checked directly (visit or own access). This marks the listing{" "}
-          <strong>Verified</strong>.
+          {a.confirmLead} <strong>{a.verifiedWord}</strong>.
         </p>
         <ActionForm
           action={confirmListingAction}
-          submit="Confirm & verify"
+          submit={a.confirmVerify}
           size="sm"
           className="mt-3 grid gap-2 sm:grid-cols-[1fr_2fr_auto] sm:items-end"
         >
           <input type="hidden" name="propertyId" value={p.id} />
-          <Field label="Result">
+          <Field label={a.result}>
             {({ id }) => (
               <Select id={id} name="result">
-                <option value="AVAILABLE">Available</option>
-                <option value="UNAVAILABLE">Unavailable</option>
+                <option value="AVAILABLE">{a.available}</option>
+                <option value="UNAVAILABLE">{a.unavailable}</option>
               </Select>
             )}
           </Field>
-          <Field label="Notes">
-            {({ id }) => <Input id={id} name="notes" placeholder="e.g. visited 9 Dec" />}
+          <Field label={a.notes}>
+            {({ id }) => <Input id={id} name="notes" placeholder={a.notesPlaceholder} />}
           </Field>
         </ActionForm>
         {p.checks.length > 0 && (
           <ul className="mt-3 text-xs text-text-muted">
             {p.checks.map((c) => (
               <li key={c.id}>
-                {dateTime(c.checkedAt)} · {c.result.toLowerCase()}
-                {c.agent && ` via ${c.agent.name}`}
+                {dateTime(c.checkedAt, locale)} ·{" "}
+                {c.result === "AVAILABLE" ? a.result_AVAILABLE : a.result_UNAVAILABLE}
+                {c.agent && ` ${fmt(a.via, { name: c.agent.name })}`}
                 {c.notes && ` · ${c.notes}`}
               </li>
             ))}
@@ -168,7 +174,7 @@ export default async function EditListing({
 
       <section aria-labelledby="media" className="rounded-2xl border border-border bg-surface p-4">
         <h2 id="media" className="font-semibold">
-          Photos & video
+          {a.media}
         </h2>
         {p.media.length > 0 && (
           <ul className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6">
@@ -197,12 +203,12 @@ export default async function EditListing({
         )}
         <ActionForm
           action={addMediaAction}
-          submit="Add"
+          submit={a.add}
           size="sm"
           className="mt-3 grid gap-2 sm:grid-cols-[2fr_2fr_2fr_auto] sm:items-end"
         >
           <input type="hidden" name="propertyId" value={p.id} />
-          <Field label="Photo" hint="JPG, PNG or WebP up to 8 MB">
+          <Field label={a.photo} hint={a.photoHint}>
             {({ id }) => (
               <input
                 id={id}
@@ -213,16 +219,16 @@ export default async function EditListing({
               />
             )}
           </Field>
-          <Field label="…or stream video ID" hint="From Cloudflare Stream (D-045)">
+          <Field label={a.streamId} hint={a.streamHint}>
             {({ id }) => <Input id={id} name="streamId" />}
           </Field>
-          <Field label="Caption">{({ id }) => <Input id={id} name="caption" />}</Field>
+          <Field label={a.caption}>{({ id }) => <Input id={id} name="caption" />}</Field>
         </ActionForm>
       </section>
 
       <section aria-labelledby="details">
         <h2 id="details" className="mb-4 font-semibold">
-          Details
+          {a.details}
         </h2>
         <ListingForm
           listing={p}

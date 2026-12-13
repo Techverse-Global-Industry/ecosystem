@@ -1,5 +1,6 @@
+import { getT } from "../../i18n/server.ts";
 import { Field, Input, Select, Textarea } from "@techverse/ui";
-import { PROPERTY_TYPES, TYPE_LABEL } from "@techverse/domain-property";
+import { PROPERTY_TYPES } from "@techverse/domain-property";
 import { saveListingAction } from "../../server/actions/admin.ts";
 import { ActionForm } from "../action-form.tsx";
 
@@ -22,40 +23,42 @@ type L = {
   agentLinks: { agentId: string }[];
 };
 
-export function ListingForm({
+export async function ListingForm({
   listing,
   agents,
 }: {
   listing: L | null;
   agents: { id: string; name: string }[];
 }) {
+  const { t } = await getT();
+  const a = t.admin;
   return (
     <ActionForm
       action={saveListingAction}
-      submit={listing ? "Save listing" : "Create listing"}
+      submit={listing ? a.saveListing : a.createListing}
       className="grid gap-4 sm:grid-cols-2"
     >
       {listing && <input type="hidden" name="id" value={listing.id} />}
-      <Field label="Title" required className="sm:col-span-2">
+      <Field label={a.titleField} required className="sm:col-span-2">
         {({ id }) => <Input id={id} name="title" defaultValue={listing?.title} />}
       </Field>
-      <Field label="Description" required className="sm:col-span-2">
+      <Field label={a.description} required className="sm:col-span-2">
         {({ id }) => (
           <Textarea id={id} name="description" rows={5} defaultValue={listing?.description} />
         )}
       </Field>
-      <Field label="Type">
+      <Field label={a.type}>
         {({ id }) => (
           <Select id={id} name="type" defaultValue={listing?.type ?? "APARTMENT"}>
-            {PROPERTY_TYPES.map((t) => (
-              <option key={t} value={t}>
-                {TYPE_LABEL[t]}
+            {PROPERTY_TYPES.map((ty) => (
+              <option key={ty} value={ty}>
+                {t.types[ty] ?? ty}
               </option>
             ))}
           </Select>
         )}
       </Field>
-      <Field label="Price (F)" required>
+      <Field label={a.price} required>
         {({ id }) => (
           <Input
             id={id}
@@ -65,17 +68,17 @@ export function ListingForm({
           />
         )}
       </Field>
-      <Field label="Per">
+      <Field label={a.per}>
         {({ id }) => (
           <Select id={id} name="pricePeriod" defaultValue={listing?.pricePeriod ?? "month"}>
-            <option value="month">Month</option>
-            <option value="year">Year</option>
-            <option value="once">One-off (sale)</option>
+            <option value="month">{a.month}</option>
+            <option value="year">{a.year}</option>
+            <option value="once">{a.once}</option>
           </Select>
         )}
       </Field>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Bedrooms">
+        <Field label={a.bedrooms}>
           {({ id }) => (
             <Input
               id={id}
@@ -85,7 +88,7 @@ export function ListingForm({
             />
           )}
         </Field>
-        <Field label="Bathrooms">
+        <Field label={a.bathrooms}>
           {({ id }) => (
             <Input
               id={id}
@@ -96,17 +99,13 @@ export function ListingForm({
           )}
         </Field>
       </div>
-      <Field label="City" required>
+      <Field label={a.city} required>
         {({ id }) => <Input id={id} name="city" defaultValue={listing?.city ?? "Cotonou"} />}
       </Field>
-      <Field label="Neighbourhood" required>
+      <Field label={a.area} required>
         {({ id }) => <Input id={id} name="area" defaultValue={listing?.area} />}
       </Field>
-      <Field
-        label="Exact address"
-        hint="Internal only, never shown publicly."
-        className="sm:col-span-2"
-      >
+      <Field label={a.address} hint={a.addressHint} className="sm:col-span-2">
         {({ id, describedBy }) => (
           <Input
             id={id}
@@ -116,15 +115,15 @@ export function ListingForm({
           />
         )}
       </Field>
-      <Field label="Source">
+      <Field label={a.source}>
         {({ id }) => (
           <Select id={id} name="source" defaultValue={listing?.source ?? "DIRECT"}>
-            <option value="DIRECT">Direct (TG Housing has access)</option>
-            <option value="AGENT">Agent-supplied</option>
+            <option value="DIRECT">{a.sourceDirect}</option>
+            <option value="AGENT">{a.sourceAgentOption}</option>
           </Select>
         )}
       </Field>
-      <Field label="Source agent" hint="Required for agent listings.">
+      <Field label={a.sourceAgentField} hint={a.sourceAgentHint}>
         {({ id, describedBy }) => (
           <Select
             id={id}
@@ -141,7 +140,7 @@ export function ListingForm({
           </Select>
         )}
       </Field>
-      <Field label="Amenities" hint="Comma separated" className="sm:col-span-2">
+      <Field label={a.amenities} hint={a.amenitiesHint} className="sm:col-span-2">
         {({ id, describedBy }) => (
           <Input
             id={id}
@@ -151,10 +150,7 @@ export function ListingForm({
           />
         )}
       </Field>
-      <Field
-        label="Status"
-        hint="Publishing an agent listing is your approval; it stays “unconfirmed” until verified."
-      >
+      <Field label={a.status} hint={a.statusHint}>
         {({ id, describedBy }) => (
           <Select
             id={id}
@@ -162,10 +158,10 @@ export function ListingForm({
             aria-describedby={describedBy}
             defaultValue={listing?.listingStatus ?? "DRAFT"}
           >
-            <option value="DRAFT">Draft</option>
-            <option value="PENDING_REVIEW">Pending review</option>
-            <option value="PUBLISHED">Published</option>
-            <option value="ARCHIVED">Archived</option>
+            <option value="DRAFT">{a.draft}</option>
+            <option value="PENDING_REVIEW">{a.pendingReview}</option>
+            <option value="PUBLISHED">{a.published}</option>
+            <option value="ARCHIVED">{a.archived}</option>
           </Select>
         )}
       </Field>
@@ -176,7 +172,7 @@ export function ListingForm({
           defaultChecked={listing?.isTgControlled}
           className="size-5 accent-[var(--tv-accent)]"
         />{" "}
-        TG Housing-controlled property
+        {a.tgControlled}
       </label>
     </ActionForm>
   );

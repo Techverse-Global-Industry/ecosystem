@@ -16,13 +16,31 @@ export interface NotifyInput {
   type: string;
   title?: string;
   body: string;
+  /**
+   * The same message in French (D-068). When given, the recipient's saved language
+   * (`User.locale`) decides which one is stored and shown; unknown means French,
+   * the default in Benin.
+   */
+  fr?: { title?: string; body: string };
   related?: { type: string; id: string };
   scheduledFor?: Date;
+}
+
+/** The language a person reads notifications in: their saved choice, else French (D-068). */
+export async function recipientLocale(
+  db: DbOrTx,
+  userId: string | null | undefined,
+): Promise<"en" | "fr"> {
+  if (!userId) return "fr";
+  const u = await db.user.findUnique({ where: { id: userId }, select: { locale: true } });
+  return u?.locale === "en" ? "en" : "fr";
 }
 
 /** Record (and, for in-app, deliver) a notification inside the caller's transaction. */
 export async function notify(db: DbOrTx, n: NotifyInput) {
   const inApp = n.channel === "IN_APP";
+  const locale = n.fr ? await recipientLocale(db, n.recipientUserId) : "en";
+  const text = locale === "fr" && n.fr ? n.fr : { title: n.title, body: n.body };
   return db.notification.create({
     data: {
       app: n.app,
@@ -30,8 +48,8 @@ export async function notify(db: DbOrTx, n: NotifyInput) {
       recipientAddress: n.recipientAddress ?? null,
       channel: n.channel,
       type: n.type,
-      title: n.title,
-      body: n.body,
+      title: text.title,
+      body: text.body,
       relatedType: n.related?.type,
       relatedId: n.related?.id,
       scheduledFor: n.scheduledFor ?? new Date(),

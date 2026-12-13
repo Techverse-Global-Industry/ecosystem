@@ -17,6 +17,8 @@ export {
   applyPaymentVerified,
   applyPaymentRejected,
   catalogPaymentResultsConsumer,
+  catalogRateConsumer,
+  nairaRate,
   listProjectsForAdmin,
   saveProject,
   addProjectFile,

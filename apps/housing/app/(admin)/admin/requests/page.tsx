@@ -1,11 +1,14 @@
+import { getT } from "../../../../i18n/server.ts";
 import type { Metadata } from "next";
-import { StatusBadge } from "@techverse/ui";
+import { StatusBadge, fmt } from "@techverse/ui";
 import { listRequestsForAdmin } from "@techverse/domain-property";
 import { db } from "../../../../server/db.ts";
 import { shortDate } from "../../../../server/format.ts";
 import { requirePageRole } from "../../../../server/guard.ts";
 
-export const metadata: Metadata = { title: "Requests" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).t.admin.requests };
+}
 
 export default async function Requests({
   searchParams,
@@ -14,6 +17,8 @@ export default async function Requests({
 }) {
   const actor = await requirePageRole(["HOUSING_ADMIN"], "/admin/requests");
   const all = (await searchParams).all;
+  const { t, locale } = await getT();
+  const a = t.admin;
   const rows = all
     ? await db.propertyRequest.findMany({
         orderBy: { createdAt: "desc" },
@@ -24,23 +29,23 @@ export default async function Requests({
   return (
     <div className="max-w-5xl">
       <div className="flex items-end justify-between gap-3">
-        <h1 className="font-display text-2xl font-bold">Requests</h1>
+        <h1 className="font-display text-2xl font-bold">{a.requests}</h1>
         <a
           href={all ? "/admin/requests" : "/admin/requests?all=1"}
           className="text-sm text-accent hover:underline"
         >
-          {all ? "Open only" : "Include closed"}
+          {all ? a.openOnly : a.includeClosed}
         </a>
       </div>
       <div className="mt-6 overflow-x-auto rounded-2xl border border-border bg-surface">
         <table className="w-full text-sm">
           <thead className="text-left text-xs text-text-subtle uppercase">
             <tr>
-              <th className="px-4 py-3">Reference</th>
-              <th className="px-4 py-3">Customer</th>
-              <th className="hidden px-4 py-3 sm:table-cell">Properties</th>
-              <th className="hidden px-4 py-3 sm:table-cell">Received</th>
-              <th className="px-4 py-3">Status</th>
+              <th className="px-4 py-3">{a.reference}</th>
+              <th className="px-4 py-3">{a.customer}</th>
+              <th className="hidden px-4 py-3 sm:table-cell">{a.properties}</th>
+              <th className="hidden px-4 py-3 sm:table-cell">{a.received}</th>
+              <th className="px-4 py-3">{a.status}</th>
             </tr>
           </thead>
           <tbody>
@@ -57,14 +62,15 @@ export default async function Requests({
                 <td className="px-4 py-3">
                   {r.contactName}
                   <p className="text-xs text-text-muted">
-                    {r.contactPhone} · {r.preferredContact.toLowerCase()}
+                    {r.contactPhone} · {a.contact[r.preferredContact] ?? r.preferredContact}
                   </p>
                 </td>
                 <td className="hidden px-4 py-3 sm:table-cell">
-                  {r._count.items} · {r.items.filter((i) => i.outcome !== "PENDING").length} checked
+                  {r._count.items} ·{" "}
+                  {fmt(a.nChecked, { n: r.items.filter((i) => i.outcome !== "PENDING").length })}
                 </td>
                 <td className="hidden px-4 py-3 text-text-muted sm:table-cell">
-                  {shortDate(r.createdAt)}
+                  {shortDate(r.createdAt, locale)}
                 </td>
                 <td className="px-4 py-3">
                   <StatusBadge status={r.status} />
@@ -74,7 +80,7 @@ export default async function Requests({
             {rows.length === 0 && (
               <tr>
                 <td colSpan={5} className="px-4 py-8 text-center text-text-muted">
-                  No open requests.
+                  {a.noOpen}
                 </td>
               </tr>
             )}

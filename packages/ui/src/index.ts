@@ -25,13 +25,8 @@ export {
   type ButtonSize,
 } from "./components/button.tsx";
 export { Spinner, Skeleton, EmptyState, ErrorState } from "./components/feedback.tsx";
-export {
-  Badge,
-  StatusBadge,
-  VerificationBadge,
-  humanizeStatus,
-  type Tone,
-} from "./components/badge.tsx";
+export { Badge, VerificationBadge, humanizeStatus, type Tone } from "./components/badge.tsx";
+export { StatusBadge, STATUS_LABELS } from "./components/status-badge.tsx";
 export { Card, CardHeader, CardBody } from "./components/card.tsx";
 export { Field, Input, Select, Textarea, Checkbox } from "./components/form.tsx";
 export { FilterChips, FilterBar, type ChipOption } from "./components/filters.tsx";

@@ -248,6 +248,10 @@ export async function approveOnboarding(db: Db, actor: Actor, raw: ApproveT) {
       type: "tenancy.activated",
       title: "Welcome home",
       body: `Your tenancy for ${ob.unit.name} is active. Your tenant dashboard is ready.`,
+      fr: {
+        title: "Bienvenue chez vous",
+        body: `Votre location pour ${ob.unit.name} est active. Votre espace locataire est prêt.`,
+      },
       related: { type: "Tenancy", id: tenancy.id },
     });
     return tenancy;
@@ -290,6 +294,7 @@ export async function rejectOnboarding(db: Db, actor: Actor, onboardingId: strin
       type: "onboarding.rejected",
       title: "We couldn’t verify your details",
       body: reason.trim(),
+      fr: { title: "Nous n’avons pas pu vérifier vos informations", body: reason.trim() },
       related: { type: "TenantOnboarding", id: ob.id },
     });
   });

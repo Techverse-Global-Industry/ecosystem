@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { MotionProvider, ServiceWorkerRegistration } from "@techverse/ui";
+import { LocaleProvider, MotionProvider, ServiceWorkerRegistration } from "@techverse/ui";
+import { getT } from "../i18n/server.ts";
 import "./globals.css";
 
 const sans = Geist({ subsets: ["latin"], variable: "--tv-font-sans", display: "swap" });
@@ -18,16 +19,19 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { themeColor: "#0b0c0f" };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const { locale } = await getT();
   return (
     <html
-      lang="en"
+      lang={locale}
       data-mode="dark"
       className={`${sans.variable} ${mono.variable}`}
       style={{ ["--tv-font-display" as string]: "var(--tv-font-sans)" }}
     >
       <body className="min-h-dvh bg-bg text-text">
-        <MotionProvider>{children}</MotionProvider>
+        <LocaleProvider locale={locale}>
+          <MotionProvider>{children}</MotionProvider>
+        </LocaleProvider>
         <ServiceWorkerRegistration enabled={process.env.NODE_ENV === "production"} />
       </body>
     </html>

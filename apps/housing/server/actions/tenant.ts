@@ -1,6 +1,7 @@
 "use server";
 import { redirect } from "next/navigation";
-import { submitManualRentPayment } from "@techverse/domain-tenancy";
+import { DomainError, submitManualRentPayment } from "@techverse/domain-tenancy";
+import { fmt } from "@techverse/ui";
 import { checkUpload, newObjectKey, UPLOAD_POLICIES } from "@techverse/platform-storage";
 import { currentActor } from "../auth.ts";
 import { db } from "../db.ts";
@@ -25,6 +26,8 @@ export async function payRentAction(_p: FormState, f: FormData): Promise<FormSta
     await submitManualRentPayment(db, actor, {
       tenancyId: str(f, "tenancyId"),
       months: Number(str(f, "months")),
+      currency: str(f, "currency") === "NGN" ? "NGN" : "XOF",
+      paidAmount: str(f, "paidAmount").replace(/[\s\u202f.,₦]/g, "") || undefined,
       paidAt: new Date(
         `${str(f, "paidOn") || new Date().toISOString().slice(0, 10)}T12:00:00+01:00`,
       ),
@@ -34,6 +37,20 @@ export async function payRentAction(_p: FormState, f: FormData): Promise<FormSta
     });
   } catch (e) {
     await Promise.all(stored.map((s) => storage.delete(s.storageKey)));
+    // The tenant sees errors in their language: the code decides the wording.
+    if (e instanceof DomainError) {
+      const t = (await getT()).t.pay;
+      const byCode: Record<string, string> = {
+        PAYMENT_PENDING: t.errPending,
+        INVALID_MONTHS: t.errMonths,
+        NAIRA_UNAVAILABLE: t.errNairaOff,
+        TENANCY_NOT_ACTIVE: t.errNotActive,
+        AMOUNT_MISMATCH: fmt(t.errNairaShort, {
+          naira: `₦${Number(e.params.naira ?? 0).toLocaleString("fr-FR")}`,
+        }),
+      };
+      if (byCode[e.code]) return { error: byCode[e.code] };
+    }
     return toFormState(e);
   }
   redirect("/tenant?paid=1");

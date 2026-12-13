@@ -18,7 +18,14 @@ export function LanguageToggle({
   const choose = (l: Locale) => {
     if (l === current) return;
     document.cookie = `${LOCALE_COOKIE}=${l}; path=/; max-age=31536000; samesite=lax`;
-    window.location.reload();
+    // Also remembered on the account when signed in, for notifications (best effort).
+    fetch("/api/locale", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ locale: l }),
+    })
+      .catch(() => undefined)
+      .finally(() => window.location.reload());
   };
   return (
     <div

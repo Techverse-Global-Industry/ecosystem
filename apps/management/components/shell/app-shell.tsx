@@ -19,18 +19,28 @@ import {
   Wallet,
   UsersRound,
 } from "lucide-react";
-import { AnimatePresence, CommandPalette, Kbd, cn, motion, type Command } from "@techverse/ui";
+import {
+  AnimatePresence,
+  CommandPalette,
+  Kbd,
+  LanguageToggle,
+  cn,
+  fmt,
+  motion,
+  type Command,
+} from "@techverse/ui";
+import { useT } from "../../i18n/client.ts";
 
 const NAV = [
-  { href: "/", label: "Overview", icon: LayoutDashboard },
-  { href: "/verification", label: "Verification queue", icon: ClipboardCheck, badge: true },
-  { href: "/ledger", label: "Ledger", icon: Wallet },
-  { href: "/receipts", label: "Receipts", icon: Receipt },
-  { href: "/planning", label: "Planning", icon: KanbanSquare },
-  { href: "/reports", label: "Reports", icon: BarChart3 },
-  { href: "/audit", label: "Audit trail", icon: History },
-  { href: "/businesses", label: "Businesses", icon: Building2 },
-  { href: "/team", label: "Team", icon: UsersRound },
+  { href: "/", key: "overview", icon: LayoutDashboard },
+  { href: "/verification", key: "verification", icon: ClipboardCheck, badge: true },
+  { href: "/ledger", key: "ledger", icon: Wallet },
+  { href: "/receipts", key: "receipts", icon: Receipt },
+  { href: "/planning", key: "planning", icon: KanbanSquare },
+  { href: "/reports", key: "reports", icon: BarChart3 },
+  { href: "/audit", key: "audit", icon: History },
+  { href: "/businesses", key: "businesses", icon: Building2 },
+  { href: "/team", key: "team", icon: UsersRound },
 ] as const;
 
 type Mode = "dark" | "light";
@@ -45,6 +55,8 @@ export function AppShell({
   pending: number;
   user: { name: string; initials: string };
 }) {
+  const t = useT();
+  const s = t.shell;
   const path = usePathname();
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("dark");
@@ -68,31 +80,31 @@ export function AppShell({
   const commands: Command[] = [
     ...NAV.map((n) => ({
       id: n.href,
-      group: "Go to",
-      label: n.label,
+      group: s.goTo,
+      label: t.nav[n.key],
       icon: <n.icon className="size-4" />,
       run: () => router.push(n.href),
     })),
     {
       id: "new",
-      group: "Actions",
-      label: "Record a transaction",
+      group: s.actions,
+      label: s.recordTxn,
       icon: <Plus className="size-4" />,
       keywords: ["income", "expense", "add"],
       run: () => router.push("/ledger/new"),
     },
     {
       id: "task",
-      group: "Actions",
-      label: "Add a task",
+      group: s.actions,
+      label: s.addTask,
       icon: <KanbanSquare className="size-4" />,
       keywords: ["planning"],
       run: () => router.push("/planning?new=1"),
     },
     {
       id: "mode",
-      group: "Actions",
-      label: `Switch to ${mode === "dark" ? "light" : "dark"} mode`,
+      group: s.actions,
+      label: mode === "dark" ? s.toLight : s.toDark,
       icon: mode === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />,
       run: toggle,
     },
@@ -134,11 +146,11 @@ export function AppShell({
               />
             )}
             <n.icon className="relative size-4" aria-hidden="true" />
-            <span className="relative flex-1">{n.label}</span>
+            <span className="relative flex-1">{t.nav[n.key]}</span>
             {"badge" in n && pending > 0 && (
               <span
                 className="tabular relative rounded-full bg-accent-soft px-1.5 text-xs font-medium text-accent"
-                aria-label={`${pending} pending`}
+                aria-label={fmt(s.pending, { n: pending })}
               >
                 {pending}
               </span>
@@ -146,11 +158,12 @@ export function AppShell({
           </Link>
         );
       })}
-      <div className="mt-auto rounded-lg border border-border p-3 text-xs text-text-muted">
-        <p className="font-medium text-text">6 equal admins</p>
-        <p className="mt-0.5">Every action is recorded under your name.</p>
+      <LanguageToggle className="mt-auto mb-2 self-start sm:hidden" />
+      <div className="rounded-lg border border-border p-3 text-xs text-text-muted sm:mt-auto">
+        <p className="font-medium text-text">{s.equalAdmins}</p>
+        <p className="mt-0.5">{s.everyAction}</p>
         <Link href="/account/security" className="mt-2 inline-block text-accent hover:underline">
-          Account & security
+          {s.account}
         </Link>
       </div>
     </nav>
@@ -162,7 +175,7 @@ export function AppShell({
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2"
       >
-        Skip to content
+        {s.skip}
       </a>
       <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 border-r border-border bg-bg-elevated lg:block">
         {Sidebar}
@@ -176,7 +189,7 @@ export function AppShell({
             exit={{ opacity: 0 }}
           >
             <button
-              aria-label="Close menu"
+              aria-label={s.closeMenu}
               className="absolute inset-0 bg-[var(--tv-overlay)]"
               onClick={() => setNavOpen(false)}
             />
@@ -196,7 +209,7 @@ export function AppShell({
         <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border bg-bg/85 px-3 backdrop-blur sm:px-4">
           <button
             className="grid size-11 place-items-center rounded-lg text-text-muted hover:bg-surface-2 lg:hidden"
-            aria-label="Open menu"
+            aria-label={s.openMenu}
             onClick={() => setNavOpen(true)}
           >
             <Menu className="size-5" />
@@ -204,23 +217,22 @@ export function AppShell({
           <button
             onClick={() => setPalette(true)}
             className="ml-auto flex h-10 min-w-0 items-center gap-2 rounded-lg border border-border bg-surface px-3 text-sm text-text-subtle hover:border-border-strong sm:w-72"
-            aria-label="Search or run a command"
+            aria-label={s.search}
           >
             <Search className="size-4 shrink-0" aria-hidden="true" />
-            <span className="hidden flex-1 truncate text-left sm:block">
-              Search or run a command
-            </span>
+            <span className="hidden flex-1 truncate text-left sm:block">{s.search}</span>
             <Kbd className="hidden sm:inline-flex">⌘K</Kbd>
           </button>
+          <LanguageToggle className="hidden sm:inline-flex" />
           <button
             onClick={toggle}
-            aria-label={`Switch to ${mode === "dark" ? "light" : "dark"} mode`}
+            aria-label={mode === "dark" ? s.toLight : s.toDark}
             className="grid size-10 place-items-center rounded-lg text-text-muted hover:bg-surface-2 hover:text-text"
           >
             {mode === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
           </button>
           <span
-            title={`${user.name} · 2FA verified`}
+            title={fmt(s.verified2fa, { name: user.name })}
             className="grid size-9 place-items-center rounded-full bg-accent-soft text-xs font-semibold text-accent"
           >
             {user.initials}
@@ -230,7 +242,12 @@ export function AppShell({
           {children}
         </main>
       </div>
-      <CommandPalette commands={commands} open={palette} onOpenChange={setPalette} />
+      <CommandPalette
+        commands={commands}
+        open={palette}
+        onOpenChange={setPalette}
+        placeholder={s.palettePlaceholder}
+      />
     </div>
   );
 }

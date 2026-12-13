@@ -1,17 +1,18 @@
-/** Display helpers (FCFA, Benin time). */
+/** Display helpers (FCFA, Benin time), in the admin's language. */
+import { intlLocale, type Locale } from "@techverse/ui";
 export const fcfa = (n: number | { toFixed(d: number): string }) => {
   const v = typeof n === "number" ? n : Number(n.toFixed(2));
   return `${v.toLocaleString("fr-FR")} F`;
 };
-export const day = (d: Date | string) =>
-  new Date(d).toLocaleDateString("en-GB", {
+export const day = (d: Date | string, locale: Locale = "en") =>
+  new Date(d).toLocaleDateString(intlLocale(locale), {
     day: "numeric",
     month: "short",
     year: "numeric",
     timeZone: "Africa/Porto-Novo",
   });
-export const dateTime = (d: Date | string) =>
-  new Date(d).toLocaleString("en-GB", {
+export const dateTime = (d: Date | string, locale: Locale = "en") =>
+  new Date(d).toLocaleString(intlLocale(locale), {
     day: "numeric",
     month: "short",
     hour: "2-digit",

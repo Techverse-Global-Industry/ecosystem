@@ -1,7 +1,17 @@
+import { getT } from "../../../i18n/server.ts";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarDays, MessageSquare, Plus, X } from "lucide-react";
-import { Badge, ButtonLink, Textarea, Timeline, cn, humanizeStatus } from "@techverse/ui";
+import {
+  Badge,
+  ButtonLink,
+  Textarea,
+  Timeline,
+  cn,
+  humanizeStatus,
+  fmt,
+  STATUS_LABELS,
+} from "@techverse/ui";
 import { ledgerSetup } from "@techverse/domain-ledger";
 import { listComments, planningBoard, TASK_STATUSES } from "@techverse/domain-ops";
 import { ActionForm } from "../../../components/forms/action-form.tsx";
@@ -14,7 +24,9 @@ import { db } from "../../../server/db.ts";
 import { dateTime, day, initials } from "../../../server/format.ts";
 import { requirePageRole } from "../../../server/guard.ts";
 
-export const metadata: Metadata = { title: "Planning" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).t.planning.title };
+}
 const priorityTone = { LOW: "neutral", MEDIUM: "info", HIGH: "warning", URGENT: "danger" } as const;
 const UUID = /^[0-9a-f-]{36}$/;
 
@@ -26,6 +38,9 @@ export default async function PlanningPage({
 }) {
   const actor = await requirePageRole(["MANAGEMENT_ADMIN"], "/planning");
   const sp = await searchParams;
+  const { t: msg, locale } = await getT();
+  const m = msg.planning;
+  const statusName = (s: string) => STATUS_LABELS[locale][s] ?? humanizeStatus(s);
   const [{ tasks, plans, admins }, setup] = await Promise.all([
     planningBoard(db, actor),
     ledgerSetup(db, actor),
@@ -48,8 +63,10 @@ export default async function PlanningPage({
   return (
     <div className="mx-auto max-w-[96rem]">
       <PageHeader
-        title="Planning"
-        description={`${tasks.filter((t) => !["COMPLETED", "CANCELLED"].includes(t.status)).length} open tasks · shared by all six admins`}
+        title={m.title}
+        description={fmt(m.open, {
+          n: tasks.filter((t) => !["COMPLETED", "CANCELLED"].includes(t.status)).length,
+        })}
         actions={
           <>
             <ButtonLink
@@ -57,22 +74,22 @@ export default async function PlanningPage({
               size="sm"
               variant="secondary"
             >
-              {sp.mine ? "All tasks" : "My tasks"}
+              {sp.mine ? m.allTasks : m.myTasks}
             </ButtonLink>
             <ButtonLink href="/planning?new=1" size="sm" icon={<Plus className="size-4" />}>
-              Add task
+              {m.addTask}
             </ButtonLink>
           </>
         }
       />
       {sp.new && (
         <Panel
-          title="New task"
+          title={m.newTask}
           className="mb-4"
           actions={
             <Link
               href="/planning"
-              aria-label="Close"
+              aria-label={msg.common.close}
               className="grid size-9 place-items-center rounded-lg text-text-muted hover:bg-surface-2"
             >
               <X className="size-4" />
@@ -93,11 +110,11 @@ export default async function PlanningPage({
             return (
               <section
                 key={col}
-                aria-label={humanizeStatus(col)}
+                aria-label={statusName(col)}
                 className="w-64 shrink-0 snap-start rounded-xl bg-surface-2/60 p-2"
               >
                 <header className="flex items-center justify-between px-2 py-1.5">
-                  <h2 className="text-xs font-semibold text-text-muted">{humanizeStatus(col)}</h2>
+                  <h2 className="text-xs font-semibold text-text-muted">{statusName(col)}</h2>
                   <span className="tabular text-xs text-text-subtle">{items.length}</span>
                 </header>
                 <ul className="flex flex-col gap-2">
@@ -126,7 +143,7 @@ export default async function PlanningPage({
                           )}
                           <div className="mt-3 flex items-center justify-between gap-2">
                             <Badge tone={priorityTone[t.priority]}>
-                              {t.priority.toLowerCase()}
+                              {msg.priority[t.priority]}
                             </Badge>
                             {t.dueDate && (
                               <span
@@ -136,12 +153,12 @@ export default async function PlanningPage({
                                 )}
                               >
                                 <CalendarDays className="size-3.5" aria-hidden="true" />
-                                {day(t.dueDate)}
-                                {late && <span className="sr-only"> (overdue)</span>}
+                                {day(t.dueDate, locale)}
+                                {late && <span className="sr-only">{m.overdue}</span>}
                               </span>
                             )}
                             <span
-                              title={who ?? "Unassigned"}
+                              title={who ?? m.unassigned}
                               className="grid size-6 place-items-center rounded-full bg-accent-soft text-[10px] font-semibold text-accent"
                             >
                               {who ? initials(who) : "–"}
@@ -153,7 +170,7 @@ export default async function PlanningPage({
                   })}
                   {items.length === 0 && (
                     <li className="rounded-lg border border-dashed border-border px-3 py-6 text-center text-xs text-text-subtle">
-                      Nothing here
+                      {m.nothingHere}
                     </li>
                   )}
                 </ul>
@@ -163,14 +180,14 @@ export default async function PlanningPage({
         </div>
         {selected && (
           <aside
-            aria-label="Task"
+            aria-label={m.task}
             className="fixed inset-x-0 bottom-0 z-40 max-h-[85dvh] overflow-y-auto rounded-t-2xl border-t border-border bg-bg-elevated p-4 shadow-2xl xl:static xl:max-h-none xl:w-96 xl:shrink-0 xl:rounded-xl xl:border xl:shadow-none"
           >
             <div className="flex items-start justify-between gap-2">
               <h2 className="text-base font-semibold">{selected.title}</h2>
               <Link
                 href={sp.mine ? "/planning?mine=1" : "/planning"}
-                aria-label="Close task"
+                aria-label={m.closeTask}
                 className="grid size-9 shrink-0 place-items-center rounded-lg text-text-muted hover:bg-surface-2"
               >
                 <X className="size-4" />
@@ -178,8 +195,8 @@ export default async function PlanningPage({
             </div>
             <p className="mt-1 text-xs text-text-subtle">
               {selected.plan ? `${selected.plan.title} · ` : ""}
-              {selected.priority.toLowerCase()} priority
-              {selected.dueDate ? ` · due ${day(selected.dueDate)}` : ""}
+              {fmt(m.priority, { p: (msg.priority[selected.priority] ?? "").toLowerCase() })}
+              {selected.dueDate ? ` · ${fmt(m.due, { date: day(selected.dueDate, locale) })}` : ""}
             </p>
             {selected.description && (
               <p className="mt-3 text-sm whitespace-pre-line text-text-muted">
@@ -195,24 +212,30 @@ export default async function PlanningPage({
               />
             </div>
             <h3 className="mt-6 mb-2 flex items-center gap-1.5 text-sm font-semibold">
-              <MessageSquare className="size-4" /> Comments · {comments.length}
+              <MessageSquare className="size-4" />{" "}
+              {fmt(msg.common.commentsCount, { n: comments.length })}
             </h3>
             <ul className="mb-3 space-y-3">
               {comments.map((c) => (
                 <li key={c.id}>
                   <p className="text-xs text-text-subtle">
                     <span className="font-medium text-text">{c.authorLabel}</span> ·{" "}
-                    {dateTime(c.createdAt)}
+                    {dateTime(c.createdAt, locale)}
                   </p>
                   <p className="mt-0.5 text-sm whitespace-pre-line">{c.body}</p>
                 </li>
               ))}
             </ul>
-            <ActionForm action={commentAction} submit="Add comment" size="sm" variant="secondary">
+            <ActionForm
+              action={commentAction}
+              submit={msg.common.addComment}
+              size="sm"
+              variant="secondary"
+            >
               <input type="hidden" name="targetType" value="TASK" />
               <input type="hidden" name="targetId" value={selected.id} />
               <label htmlFor="tc-body" className="sr-only">
-                Comment
+                {msg.common.comment}
               </label>
               <Textarea
                 id="tc-body"
@@ -220,25 +243,25 @@ export default async function PlanningPage({
                 required
                 maxLength={4000}
                 className="min-h-16"
-                placeholder="Comments can’t be edited or deleted."
+                placeholder={m.commentPlaceholder}
               />
             </ActionForm>
-            <h3 className="mt-6 mb-2 text-sm font-semibold">History</h3>
+            <h3 className="mt-6 mb-2 text-sm font-semibold">{msg.common.history}</h3>
             <Timeline
               items={history.map((a) => ({
                 id: String(a.id),
                 title: (
                   <>
-                    <span className="font-medium">{a.actorLabel}</span> {auditLabel(a.action)}
+                    <span className="font-medium">{a.actorLabel}</span> {auditLabel(a.action, msg)}
                     {a.action === "task.moved" &&
                     a.after &&
                     typeof a.after === "object" &&
                     "status" in a.after
-                      ? ` → ${humanizeStatus(String(a.after.status))}`
+                      ? ` → ${statusName(String(a.after.status))}`
                       : ""}
                   </>
                 ),
-                meta: dateTime(a.occurredAt),
+                meta: dateTime(a.occurredAt, locale),
               }))}
             />
           </aside>

@@ -527,6 +527,8 @@ export async function dashboard(db: Db, actor: Actor, f: LedgerFilters) {
       );
     return {
       month: d.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" }),
+      /** YYYY-MM, so screens can name the month in their own language. */
+      key,
       income: total("INCOME"),
       expense: total("EXPENSE"),
     };

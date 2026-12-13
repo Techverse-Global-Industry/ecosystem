@@ -403,10 +403,11 @@ Both are listed in `infra/DEPLOY.md` under "Before the first deploy".
 
 - **Where:** every public page, sign-in screen, customer account, tenant dashboard, rent payment, QR onboarding and error page of TechVerse Global and TG Housing has an EN | FR switch in the header. The choice is remembered for a year.
 - **First visit:** the browser's language decides; if it's neither English nor French, the site starts in French (Benin).
-- **What stays in English for now:** the admin areas (TG Management, housing admin, TechVerse content admin) and the event-creator area, which are internal; and text that staff type in, such as listing titles and project descriptions, which shows as written. ⚑ Tell me if staff screens should be bilingual too.
-- **Notifications** (rent reminders, payment updates) are written in English when they're created, because the tenant's language isn't stored yet. ⚑ Storing each person's language is the next step if you want them in French.
+- **Everywhere, since 2026-12-13 (your answer):** the switch is on every screen of all three products, staff screens included: TG Management, the housing admin, the TechVerse content admin, event creators, and every sign-in screen. Status labels, the Team page and the shared components follow the language too.
+- **Still as written:** text that people type in (listing titles, project descriptions, comments, rejection reasons) shows as written. PDF receipts and report exports are still in English. ⚑ Say if you want them in French too.
+- **Notifications** (rent reminders, payment and event updates) are written in both languages and sent in the person's language. The choice is saved on their account when they use the switch, or at sign-in if they never chose. Anyone with no saved language gets French.
 - **URLs don't change by language**, so pages render per request instead of from a cache. That's simpler, but French pages don't get their own search-engine URLs. Separate `/fr/…` URLs can come later if search matters.
-- ⚑ **Please have a native French speaker read the French text** (in `apps/*/i18n/messages.ts`). I wrote it; a local reader will catch anything that sounds off in Benin.
+- **French wording:** I wrote it. You said you don't have a French reviewer, so it stays as is; any correction is a one-line change in `apps/*/i18n/messages.ts`.
 
 ### D-069 Starting businesses and categories
 
@@ -419,4 +420,34 @@ Both are listed in `infra/DEPLOY.md` under "Before the first deploy".
 ### Still open from your answers
 
 - **Overdue reminders (D-064), answered 2026-12-12:** keep the single overdue notice the day after the due date, alongside the 10, 5 and 3-day and due-day reminders.
-- ⚑ **Naira account (D-037):** needs the bank name and how naira amounts relate to FCFA prices.
+- **Naira account (D-037):** answered 2026-12-13, built as D-071.
+
+## Your answers, 2026-12-13
+
+### D-071 Paying in naira
+
+**Your answer:** prices stay in FCFA; payers in Nigeria see the naira equivalent and transfer it to TechVerse Global's Nigerian account (Jaiz Bank plc, 0017520302, Yasir Alabi Yekeen). Benin payments go to MTN MoMo 01 51 32 45 74 (Bamidele Barizaa).
+
+- **The rate is set by TG Management admins**, on the Businesses page ("Naira rate": naira per FCFA). Each change is a new row; the history is kept and the database role can't edit or delete it. The rate goes to TechVerse and TG Housing as the `exchange-rate.set` contract, through the outbox. ⚑ I chose an admin-set rate over a live exchange-rate feed: it's free, it doesn't depend on another service, and you decide the rate you accept. A live feed can come later if you want it.
+- **What payers see:** the order page (TechVerse) and the rent page (TG Housing) show "Send ₦X" with the Nigerian account, the rate and its date. The naira amount is rounded **up** to a whole naira, so you never receive less than the price.
+- **What's checked:** the payer says which account they paid into and how much naira they sent. The server refuses less than the price at today's rate, with the right amount in the message.
+- **What's recorded:** the payment and the TG Management transaction keep the FCFA amount owed **and** the naira sent and the rate used. The verifier sees all three, and the ledger and reports stay in FCFA. Database checks keep the three naira fields all-or-none.
+- **No rate set:** the naira option is hidden on both sites.
+- Account details come from `NAIRA_BANK_NAME`, `NAIRA_ACCOUNT_NUMBER` and `NAIRA_ACCOUNT_NAME` (both apps), like the MoMo details.
+
+### D-072 Browser tests with several accounts
+
+`pnpm e2e` (Playwright, `packages/testing/e2e`) runs against the three running apps with the seed data. It signs in as a customer, a tenant, an event creator, a content admin and admins without 2FA, and checks:
+
+- signed-out visitors are sent to sign-in
+- customers can't see another customer's order or receipt, and can't open the admin or TG Management
+- tenants can't open staff areas or another tenant's receipt
+- event creators reach events only
+- admins must turn on 2FA before any admin screen
+- the language switch works and is remembered on every sign-in screen
+
+It uses the Chrome already installed (no browser download). Each test signs in as a different address so the real sign-in rate limit (D-031) doesn't block the suite.
+
+### D-066 addendum: what the staff package is
+
+You asked what `packages/domain/staff` is. It's the code behind the **Team** pages: adding and removing staff, the set-password links, and the rules (equal admins, can't remove yourself, never zero admins, five event creators at most). It sits next to the other business-rule packages (ledger, tenancy, …) instead of inside an app, so all three apps share one tested set of rules. You don't need to do anything with it.

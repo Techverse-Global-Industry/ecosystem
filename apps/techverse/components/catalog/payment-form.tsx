@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useState } from "react";
 import { Paperclip, ShieldCheck } from "lucide-react";
-import { Button, Field, Input, Select } from "@techverse/ui";
+import { Button, Field, Input, Select, fmt } from "@techverse/ui";
 import { submitPaymentAction, type FormState } from "../../server/actions/catalog.ts";
 import { useT } from "../../i18n/client.ts";
 
@@ -9,14 +9,20 @@ export function PaymentForm({
   orderId,
   orderReference,
   amount,
+  naira,
 }: {
   orderId: string;
   orderReference: string;
   amount: string;
+  /** Naira to send at today's rate, when naira payments are open (D-071). */
+  naira?: string | null;
 }) {
   const m = useT().pay;
   const [state, action, pending] = useActionState<FormState, FormData>(submitPaymentAction, null);
   const [files, setFiles] = useState<string[]>([]);
+  const [currency, setCurrency] = useState<"XOF" | "NGN">("XOF");
+  const inNaira = currency === "NGN" && Boolean(naira);
+  const ngn = (n: string) => `₦${Number(n).toLocaleString("fr-FR")}`;
   const fe = state?.fieldErrors ?? {};
   return (
     <form action={action} className="flex flex-col gap-4">
@@ -30,22 +36,46 @@ export function PaymentForm({
           {state.error}
         </p>
       )}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={m.howPaid}>
+      {naira && (
+        <Field label={m.whichAccount}>
           {({ id }) => (
-            <Select id={id} name="method" defaultValue="MOBILE_MONEY">
-              <option value="MOBILE_MONEY">{m.momo}</option>
-              <option value="BANK_TRANSFER">{m.bank}</option>
+            <Select
+              id={id}
+              name="currency"
+              value={currency}
+              onChange={(e) => setCurrency(e.target.value === "NGN" ? "NGN" : "XOF")}
+            >
+              <option value="XOF">{m.paidFcfa}</option>
+              <option value="NGN">{m.paidNaira}</option>
             </Select>
           )}
         </Field>
-        <Field label={m.amount} hint={m.amountHint} error={fe.amount}>
+      )}
+      <div className="grid gap-4 sm:grid-cols-2">
+        {inNaira ? (
+          <input type="hidden" name="method" value="BANK_TRANSFER" />
+        ) : (
+          <Field label={m.howPaid}>
+            {({ id }) => (
+              <Select id={id} name="method" defaultValue="MOBILE_MONEY">
+                <option value="MOBILE_MONEY">{m.momo}</option>
+                <option value="BANK_TRANSFER">{m.bank}</option>
+              </Select>
+            )}
+          </Field>
+        )}
+        <Field
+          key={currency}
+          label={inNaira ? m.amountNaira : m.amount}
+          hint={inNaira ? fmt(m.amountNairaHint, { naira: ngn(naira!) }) : m.amountHint}
+          error={fe.amount}
+        >
           {({ id, describedBy, invalid }) => (
             <Input
               id={id}
               name="amount"
               inputMode="numeric"
-              defaultValue={amount}
+              defaultValue={inNaira ? naira! : amount}
               aria-describedby={describedBy}
               aria-invalid={invalid}
               required

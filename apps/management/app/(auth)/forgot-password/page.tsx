@@ -2,18 +2,22 @@ import type { Metadata } from "next";
 import { AuthShell } from "@techverse/ui";
 import { Brand } from "../../../components/brand.tsx";
 import { ForgotPassword } from "../../../components/auth/password.tsx";
+import { getT } from "../../../i18n/server.ts";
 
-export const metadata: Metadata = { title: "Reset password" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).t.auth.forgotTitle };
+}
 
-export default function Page() {
+export default async function Page() {
+  const { t } = await getT();
   return (
     <AuthShell
       brand={<Brand />}
-      title="Reset your password"
-      subtitle="We’ll send a link to your email."
+      title={t.auth.forgotTitle}
+      subtitle={t.auth.forgotLead}
       footer={
         <a className="text-accent hover:underline" href="/sign-in">
-          Back to sign in
+          {t.auth.backToSignIn}
         </a>
       }
     >

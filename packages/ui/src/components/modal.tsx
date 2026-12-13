@@ -1,4 +1,5 @@
 "use client";
+import { useUiText } from "../i18n/provider.tsx";
 import { useEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { cn } from "../cn.ts";
@@ -27,6 +28,7 @@ export function Modal({
   footer,
   size = "md",
 }: ModalProps) {
+  const ui = useUiText();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -58,7 +60,7 @@ export function Modal({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close"
+          aria-label={ui.close}
           className="-m-2 grid size-11 place-items-center rounded-lg text-text-muted hover:bg-surface-2 hover:text-text"
         >
           <X className="size-5" />
