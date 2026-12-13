@@ -4,13 +4,13 @@
 
 65 models across 5 Postgres schemas. Arrows inside one schema are real foreign keys. App schemas never reference each other with foreign keys; they reference shared IDs (for example `Transaction.sourceRecordId`) and exchange data through outbox events.
 
-| Schema | Owner | Models |
-|---|---|---|
-| `identity` | platform/auth | User, RoleMembership, Session, Account, Verification, RateLimit, TwoFactor, LoginActivity |
-| `platform` | platform/outbox, audit, notifications | OutboxEvent, ProcessedEvent, AuditLog, Notification |
-| `techverse` | apps/techverse | Department, ProjectCategory, Project, ProjectRelation, ProjectFile, Order, ProjectPayment, ProjectPaymentEvidence, Entitlement, DownloadLog, TvReceipt, Product, Service, Course, CommunityLink, Announcement, TvEvent, TvExchangeRate |
-| `housing` | apps/housing | Property, Unit, PropertyMedia, Agent, PropertyAgentLink, AvailabilityCheck, PropertyRequest, PropertyRequestItem, PropertyRequestStatusChange, Tenant, UnitQrCode, TenantOnboarding, Tenancy, RentPayment, PaymentEvidence, HousingReceipt, TenantDocument, EventCreator, HousingEvent, HousingExchangeRate |
-| `management` | apps/management | AdminProfile, BusinessEntity, PropertyReference, CustomerReference, TransactionCategory, Transaction, TransactionEvidence, ReceiptReference, Comment, Plan, Task, TaskAttachment, HousingSnapshot, SavedReport, ExchangeRate |
+| Schema       | Owner                                 | Models                                                                                                                                                                                                                                                                                                      |
+| ------------ | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `identity`   | platform/auth                         | User, RoleMembership, Session, Account, Verification, RateLimit, TwoFactor, LoginActivity                                                                                                                                                                                                                   |
+| `platform`   | platform/outbox, audit, notifications | OutboxEvent, ProcessedEvent, AuditLog, Notification                                                                                                                                                                                                                                                         |
+| `techverse`  | apps/techverse                        | Department, ProjectCategory, Project, ProjectRelation, ProjectFile, Order, ProjectPayment, ProjectPaymentEvidence, Entitlement, DownloadLog, TvReceipt, Product, Service, Course, CommunityLink, Announcement, TvEvent, TvExchangeRate                                                                      |
+| `housing`    | apps/housing                          | Property, Unit, PropertyMedia, Agent, PropertyAgentLink, AvailabilityCheck, PropertyRequest, PropertyRequestItem, PropertyRequestStatusChange, Tenant, UnitQrCode, TenantOnboarding, Tenancy, RentPayment, PaymentEvidence, HousingReceipt, TenantDocument, EventCreator, HousingEvent, HousingExchangeRate |
+| `management` | apps/management                       | AdminProfile, BusinessEntity, PropertyReference, CustomerReference, TransactionCategory, Transaction, TransactionEvidence, ReceiptReference, Comment, Plan, Task, TaskAttachment, HousingSnapshot, SavedReport, ExchangeRate                                                                                |
 
 ## `identity`
 
