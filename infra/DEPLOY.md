@@ -1,27 +1,35 @@
 # Deploying TechVerse
 
-Three Vercel projects, one worker, one PostgreSQL, three environments. Nothing here has been deployed yet: the accounts and paid services are waiting on your approval (see "Before the first deploy").
+Three Vercel projects, one worker, one PostgreSQL, three environments. The database and backups are live; the apps and worker are not deployed yet. **What's left, in order: `docs/LAUNCH.md`.**
 
-| Piece            | Where                                     | Domain (prod)                 |
-| ---------------- | ----------------------------------------- | ----------------------------- |
-| TechVerse Global | Vercel project, root `apps/techverse`     | `techverseglobal.com`         |
-| TG Housing       | Vercel project, root `apps/housing`       | `housing.techverseglobal.com` |
-| TG Management    | Vercel project, root `apps/management`    | `manage.techverseglobal.com`  |
-| Worker           | a small always-on Node 22 host (D-006)    | none (no inbound traffic)     |
-| Database         | Neon or Supabase PostgreSQL 17, with PITR | private                       |
-| Files            | Cloudflare R2, private bucket (D-036)     | signed URLs only              |
+| Piece            | Where                                                                     | Domain (prod)                 |
+| ---------------- | ------------------------------------------------------------------------- | ----------------------------- |
+| TechVerse Global | Vercel project, root `apps/techverse`                                     | `techverseglobal.com`         |
+| TG Housing       | Vercel project, root `apps/housing`                                       | `housing.techverseglobal.com` |
+| TG Management    | Vercel project, root `apps/management`                                    | `manage.techverseglobal.com`  |
+| Worker           | a small always-on Node 22 host (D-006)                                    | none (no inbound traffic)     |
+| Database         | Neon, Frankfurt, PostgreSQL 18, `production` + `staging` branches (D-075) | private                       |
+| Files            | Cloudflare R2, private bucket (D-074)                                     | signed URLs only              |
+| Backups          | nightly `pg_dump` to the `techverse-backups` R2 bucket (D-075)            | private                       |
 
-## Before the first deploy (needs you)
+Until the domain is bought, the apps can run on their `*.vercel.app` addresses: set `BETTER_AUTH_URL` to that address. Each app still has its own cookie.
 
-These are launch blockers. Each one is a paid service or account, so each one needs your yes first.
+## Services and their status
 
-1. **Database host:** Neon or Supabase, in `eu-central-1` (Frankfurt). Point-in-time recovery must be on for prod.
-2. **Vercel team:** three projects. Their functions run in `fra1` (`vercel.json`), next to the database.
-3. **File storage (D-036):** the apps only have the local-disk driver today. Vercel's disk is temporary, so payment evidence, tenant documents and project files would be lost. An R2 (S3-compatible) adapter must be added and tested before launch.
-4. **Email (D-073):** sent through the TechVerse Gmail account until the domain exists. Set `SMTP_PASSWORD` (a Gmail app password) in each project. Later switch to Resend or Postmark by changing the SMTP settings.
-5. **Worker host and job runner (D-006):** Inngest, or a small always-on Node host running `pnpm --filter @techverse/worker start`.
-6. **Error tracking (D-060):** Sentry or similar. Until then, errors are structured JSON lines in the Vercel and worker logs.
-7. **Google sign-in (D-067, optional):** a Google Cloud OAuth client. Register `<app URL>/api/auth/callback/google` for TechVerse and TG Housing, then set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in both projects.
+| Service                   | Status (2026-12-14)                                                | Settings                                                                 |
+| ------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| Database (Neon)           | **Live.** Production migrated. Free plan: 6-hour rewind only.      | per-app login roles (`infra/db/README.md`) → each app's `DATABASE_URL`   |
+| Nightly backup            | **Live.** Restore test into staging passed.                        | GitHub secrets listed in `.github/workflows/db-backup.yml`               |
+| File storage (R2)         | Code done, staging bucket tested. **Production bucket to create.** | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` |
+| Email (Gmail SMTP, D-073) | Works locally. **Set in each Vercel project.**                     | `SMTP_*`, `MAIL_FROM`                                                    |
+| Google sign-in (D-067)    | Keys exist. **Add the live redirect URLs.**                        | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (TechVerse, TG Housing)       |
+| Vercel                    | **Not set up.**                                                    | this file, below                                                         |
+| Worker host               | **Not set up.**                                                    | `infra/env/worker.env.example`                                           |
+| Error tracking (D-060)    | **Not set up.** JSON logs until then.                              | to be added with the service                                             |
+| Video streaming (D-045)   | **Not set up.** Listings use photos.                               | `STREAM_CUSTOMER_CODE`                                                   |
+| Domain                    | **Not bought.** Vercel addresses until then.                       | DNS at the registrar                                                     |
+
+Google redirect URL to register per app: `<BETTER_AUTH_URL>/api/auth/callback/google`.
 
 ## First run on a new database (once per environment)
 

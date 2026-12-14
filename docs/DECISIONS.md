@@ -201,19 +201,20 @@ The marketplace flow needs a reviewer (D-010), so TG Management gets a real but 
 
 The full ledger UI is still Checkpoint 6.
 
-### D-036 Storage: local private driver now, R2 later ⚑
+### D-036 Storage: local private driver now, R2 later (resolved by D-074)
 
 `platform/storage` defines an `ObjectStorage` interface and a local-disk driver (`.storage/`, outside every public folder).
 
 - **Key and type checks:** keys are generated, never user input, and validated so they can't escape the root. Uploads are type-checked from their bytes; the file name and the browser's claimed type are ignored.
 - **Upload limits:** files go through server actions (TechVerse 210 MB for admin resources, Housing 12 MB, Management 2 MB). With R2 we switch to presigned direct uploads and signed download URLs.
 - **R2 is a paid service and needs your approval.**
+- **Resolved 2026-12-14 (D-074):** the R2 driver is built and tested. Uploads still go through the apps' servers rather than presigned browser uploads, so the bucket needs no CORS rules.
 
 ### D-037 Payment instructions come from configuration (resolved 2026-12-12)
 
 The spec names no Mobile Money or bank account for TechVerse. The payment page shows `TECHVERSE_PAYMENT_INSTRUCTIONS` and, until that's set, a visible warning. **Please provide the real payment details.** I won't invent numbers.
 
-**Your answer (2026-12-12):** MTN Mobile Money **01 51 32 45 74**, account name **Bamidele Barizaa**, for now; FedaPay later. The order page shows them from `MOMO_NUMBER` and `MOMO_ACCOUNT_NAME`, in the visitor's language. ⚑ **The naira account (Basit Oladejo, 9027972545) isn't shown yet:** it needs the bank's name, and prices are in FCFA, so tell me how naira payers should work out the amount (a fixed rate, or a separate naira price).
+**Your answer (2026-12-12):** MTN Mobile Money **01 51 32 45 74**, account name **Bamidele Barizaa**, for now; FedaPay later. The order page shows them from `MOMO_NUMBER` and `MOMO_ACCOUNT_NAME`, in the visitor's language. The naira account was answered on 2026-12-13 and built as D-071.
 
 ### D-038 Unavailable resources are visible but not purchasable
 
@@ -368,7 +369,7 @@ The installable shell (spec §3) caches only build assets, fonts, icons and bran
   - **Today:** in-app. It's shown on the tenant dashboard, and housing admins see the log (recipient, stage, channel, time, result) on the Tenants page.
   - **SMS later:** `sendDueRentReminders` already takes a channel list. When a provider is approved, add `"SMS"`, which creates a scheduled entry addressed to the tenant's phone, plus a sender that delivers through the `NotificationChannelAdapter` and records the result.
 
-### D-065 Production blockers that need a service
+### D-065 Production blockers that need a service (resolved by D-073 and D-074)
 
 Two Phase 1 features depend on services not yet approved:
 
@@ -464,17 +465,19 @@ You asked what `packages/domain/staff` is. It's the code behind the **Team** pag
 - **No password set:** emails are only logged, as before (D-029). Admins can still make reset links from the Team pages.
 - ⚑ **Needs you:** the Gmail app password, in `.env.local` locally and in each Vercel project. Not in chat.
 
-## D-074 — Cloudflare R2 storage driver (2026-12-14)
+## Launch services, 2026-12-14
+
+### D-074 Cloudflare R2 storage driver (2026-12-14)
 
 - `platform/storage` gains `createR2Storage` (S3 API signed with `aws4fetch`). Each app, and the seed, uses R2 when all four `R2_*` settings are present, and local disk otherwise.
 - The bucket stays private. Files are uploaded by the apps' servers, never straight from the browser, so the bucket has **no CORS rules**. That is the tightest setting. Reads go through the existing authorization routes; project downloads use a signed link capped at 15 minutes.
 - Uploads use `If-None-Match: *`, so an existing object is never overwritten, the same as the local driver.
 - Verified live against `techverse-staging`: round trip, overwrite refused (412), signed link 200, unsigned request refused, delete.
 
-## D-075 — Neon free plan + nightly backup to R2 (2026-12-14)
+### D-075 Neon free plan + nightly backup to R2 (2026-12-14)
 
 - **Database host:** Neon free plan, Frankfurt, PostgreSQL 18. Two branches: `production` (default) and `staging`. Migrations go to staging first, then production.
 - **Gap:** the free plan only rewinds 6 hours, not the point-in-time recovery CLAUDE.md asks for. Covered by `.github/workflows/db-backup.yml`: a full `pg_dump` of production every night at 02:30 Benin time, uploaded to the private `techverse-backups` bucket with its own key, limited to that bucket. Copies are kept 30 days (bucket lifecycle rule).
-- **Restore test:** run the workflow by hand with *restore_test* ticked; it restores that copy into **staging** (wiping staging) and checks the tables came back.
+- **Restore test:** run the workflow by hand with _restore_test_ ticked; it restores that copy into **staging** (wiping staging) and checks the tables came back. First run 2026-12-14: **PASS**, 65 tables, 2 min 16 s (drill log in `infra/RUNBOOK.md`).
 - **Credentials:** the owner password was reset after it appeared in a chat transcript (2026-12-14). Owner connections live only in the private `.env` and GitHub secrets, never in the apps.
 - ⚑ **Revisit:** a paid Neon plan gives real point-in-time recovery once there is revenue; then the nightly copy becomes the second line of defence.

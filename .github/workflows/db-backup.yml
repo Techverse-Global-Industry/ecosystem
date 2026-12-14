@@ -1,6 +1,6 @@
 name: Database backup
 
-# Nightly full copy of the production database to the private R2 bucket (D-073).
+# Nightly full copy of the production database to the private R2 bucket (D-075).
 # Neon's free plan only rewinds 6 hours, so this is the real recovery path.
 # Copies older than 30 days are removed by the bucket's lifecycle rule.
 #

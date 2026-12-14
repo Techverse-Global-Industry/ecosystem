@@ -1,5 +1,14 @@
 # Changelog
 
+## Launch services and a launch tracker (2026-12-14)
+
+- **File storage (D-074):** Cloudflare R2 driver in `platform/storage`, used when the four `R2_*` settings are present. Private bucket, no CORS, existing files never overwritten, project downloads by signed links of 15 minutes or less. Tested live against the staging bucket.
+- **Database (D-075):** Neon free plan in Frankfurt with `production` and `staging` branches. Production is migrated.
+- **Nightly backup (D-075):** `.github/workflows/db-backup.yml` copies production to the private `techverse-backups` R2 bucket every night (kept 30 days). The manual restore test into staging passed: 65 tables in 2 min 16 s.
+- **Code on GitHub:** `Techverse-Global-Industry/ecosystem`, with CI, migrations and backups as Actions.
+- **`docs/LAUNCH.md`:** one tracker for everything left before launch, easiest first, with owners. `infra/DEPLOY.md` now has a service-by-service status table; `docs/ACCEPTANCE.md` criterion 14 is PASS for nightly backups (full PITR needs a paid plan).
+- **Fixed:** CI on `main` was red only because of a formatting warning in `docs/DECISIONS.md`.
+
 ## Password-reset emails through Gmail (2026-12-13)
 
 - **D-073:** password-reset emails are sent through an SMTP connection. It's set up for the TechVerse Gmail account now and can switch to Resend or Postmark later by changing settings only.

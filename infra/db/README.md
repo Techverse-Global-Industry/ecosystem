@@ -27,4 +27,4 @@ Use separate databases (or Neon branches) for dev, staging and prod. Never point
 
 ## Backups
 
-Point-in-time recovery is required in prod. Restore procedure, verification script and drill log: `infra/RUNBOOK.md`.
+Point-in-time recovery is required in prod. Today production is on Neon's free plan (6-hour rewind) plus a nightly full copy to R2 with a restore test (`.github/workflows/db-backup.yml`, D-075). Restore procedure, verification script and drill log: `infra/RUNBOOK.md`.

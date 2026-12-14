@@ -30,7 +30,7 @@ Checked at Checkpoint 7 (2026-12-09), on the local stack, with production builds
 | #   | Criterion                | Result                             | Evidence                                                                                                                                                                                                                                                                                                                |
 | --- | ------------------------ | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 13  | HTTPS                    | **PARTIAL**                        | HSTS on every app. Vercel issues certificates and redirects HTTP. Pending deploy.                                                                                                                                                                                                                                       |
-| 14  | Backups                  | **PARTIAL**                        | Local online backup and restore drill **PASS**: 62 tables, 394 rows, ledger totals, sequences, roles and audit protection were verified in 1.5 s (`pnpm db:restore-drill`). The same check runs against a host restore (`restore:verify`). Production PITR and its drill need the database host.                        |
+| 14  | Backups                  | **PASS** (nightly) / PITR partial  | Local drill **PASS** (1.5 s). Production on Neon: a nightly full copy goes to a private R2 bucket, and the restore test into staging **PASS**ed on 2026-12-14 (65 tables, 2 min 16 s). The free plan rewinds only 6 hours; full PITR comes with a paid plan (D-075).                                                    |
 | 15  | Secret management        | **PASS** (repo) / pending deploy   | No secrets in git (only `*.example`). Per-app and per-environment secrets are documented. The migration secret is scoped to GitHub environments.                                                                                                                                                                        |
 | 16  | Error monitoring/logging | **PARTIAL**                        | Structured JSON error logs in all three apps and the worker, with user-visible reference digests. An alerting or tracking service needs approval (D-060).                                                                                                                                                               |
 | 17  | Tested authorization     | **PASS**                           | Policy tests for every role in every domain, auth integration tests (per-app sessions, 2FA gate, lockout, shared rate limit), database-role tests, and a browser suite (`pnpm e2e`, 19 tests) that signs in as a customer, tenant, event creator, content admin and admins without 2FA and tries what each must not do. |
@@ -38,17 +38,4 @@ Checked at Checkpoint 7 (2026-12-09), on the local stack, with production builds
 
 ## What blocks launch
 
-1. **Services to approve** (`infra/DEPLOY.md`):
-   - database host
-   - Vercel
-   - R2 file storage (uploads don't work on Vercel without it, D-065)
-   - email for password resets (D-029)
-   - worker host
-   - error tracking
-2. **Real content:** payment instructions, the WhatsApp link, About/Contact copy.
-3. **After deploy:**
-   - install test on Android Chrome
-   - Lighthouse mobile (targets: Performance ≥ 85, Accessibility ≥ 95, Best Practices ≥ 95)
-   - staging and production restore drills
-4. **Recommended:** the Playwright multi-account suite (criterion 17).
-5. **Legal and provider checks for Benin:** data protection (tenant and payment data), and the payment and SMS providers.
+Tracked in one place: **`docs/LAUNCH.md`** (easiest first, with owners and status).

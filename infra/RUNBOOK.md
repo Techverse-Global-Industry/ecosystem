@@ -55,11 +55,11 @@ Spec §34 and §42 require backups, a tested restore, and a rollback and recover
 
 ### Drill log
 
-| Date       | Environment | Result | Time to restore | Notes                                                                                 |
-| ---------- | ----------- | ------ | --------------- | ------------------------------------------------------------------------------------- |
-| 2026-12-09 | local dev   | PASS   | 1.5 s           | 62 tables, 394 rows, 5 migrations, ledger totals, sequences, roles, audit append-only |
-| —          | staging     | due    |                 | Needs the database host (infra/DEPLOY.md)                                             |
-| —          | production  | due    |                 | Before launch                                                                         |
+| Date       | Environment | Result | Time to restore | Notes                                                                                         |
+| ---------- | ----------- | ------ | --------------- | --------------------------------------------------------------------------------------------- |
+| 2026-12-09 | local dev   | PASS   | 1.5 s           | 62 tables, 394 rows, 5 migrations, ledger totals, sequences, roles, audit append-only         |
+| 2026-12-14 | staging     | PASS   | 2 min 16 s      | Nightly-backup workflow, manual run: production dump from R2 restored into staging, 65 tables |
+| —          | production  | due    |                 | Restore a copy to a new Neon branch once real data exists (after launch)                      |
 
 ## 5. Secrets
 
