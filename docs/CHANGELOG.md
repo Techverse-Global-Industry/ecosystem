@@ -7,7 +7,7 @@
 - **Nightly backup (D-075):** `.github/workflows/db-backup.yml` copies production to the private `techverse-backups` R2 bucket every night (kept 30 days). The manual restore test into staging passed: 65 tables in 2 min 16 s.
 - **Code on GitHub:** `Techverse-Global-Industry/ecosystem`, with CI, migrations and backups as Actions.
 - **`docs/LAUNCH.md`:** one tracker for everything left before launch, easiest first, with owners. `infra/DEPLOY.md` now has a service-by-service status table; `docs/ACCEPTANCE.md` criterion 14 is PASS for nightly backups (full PITR needs a paid plan).
-- **Fixed:** CI on `main` was red only because of a formatting warning in `docs/DECISIONS.md`.
+- **Fixed CI on `main`:** a formatting warning in `docs/DECISIONS.md`, and behind it a typecheck race: `platform-db`'s typecheck re-ran `prisma generate` while the apps were reading the client. CI generates the client once beforehand, so the typecheck no longer does.
 
 ## Password-reset emails through Gmail (2026-12-13)
 

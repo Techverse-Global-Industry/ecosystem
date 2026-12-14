@@ -14,7 +14,7 @@
     "migrate:deploy": "prisma migrate deploy",
     "seed": "tsx prisma/seed.ts",
     "erd": "tsx scripts/erd.ts",
-    "typecheck": "prisma generate >/dev/null && tsc --noEmit",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
     "restore:verify": "tsx scripts/verify-restore.ts"
   },
