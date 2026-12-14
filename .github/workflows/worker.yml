@@ -1,0 +1,46 @@
+name: Worker
+
+# The free worker host (D-076): one worker pass every 10 minutes on GitHub's runners,
+# which cost nothing because this repository is public. Each pass delivers the outbox
+# (payments to TG Management, verifications back, the naira rate, events), sends any
+# due rent reminders and refreshes the housing figures, then exits.
+#
+# Moving to an always-on host later needs no code change: run `pnpm --filter @techverse/worker start`
+# there with the same WORKER_DATABASE_URL, then delete this file. Running both at once is safe
+# (delivery is idempotent), just wasteful.
+#
+# The logs of a public repository are public: WORKER_PUBLIC_LOGS keeps error details out of them.
+#
+# Secret (repository level):
+#   WORKER_DATABASE_URL   production `worker` login (member of tv_worker only)
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+# One pass at a time; a pass that's still running makes the next one wait, never overlap.
+concurrency:
+  group: worker
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  pass:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @techverse/worker...
+      - run: pnpm db:generate
+      - name: Worker pass
+        env:
+          WORKER_DATABASE_URL: ${{ secrets.WORKER_DATABASE_URL }}
+          WORKER_PUBLIC_LOGS: "1"
+        run: pnpm --filter @techverse/worker pass

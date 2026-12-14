@@ -1,5 +1,10 @@
 # Changelog
 
+## Free worker and a second admin (2026-12-14)
+
+- **Worker on GitHub Actions (D-076):** a scheduled pass every 10 minutes, free because the repository is public. The worker has a new one-pass mode (`pnpm --filter @techverse/worker pass`) and a public-logs mode that keeps error details out of the log.
+- **Second admin:** cxdemxn@gmail.com is an admin of all three apps on production, so two admins exist for the two-person verification rule.
+
 ## First deploy (2026-12-14)
 
 - **Live on Vercel:** TechVerse https://techverse-one.vercel.app, TG Housing https://tg-housing.vercel.app, TG Management https://tg-management-eta.vercel.app. Each app connects with its own database login.

@@ -481,3 +481,15 @@ You asked what `packages/domain/staff` is. It's the code behind the **Team** pag
 - **Restore test:** run the workflow by hand with _restore_test_ ticked; it restores that copy into **staging** (wiping staging) and checks the tables came back. First run 2026-12-14: **PASS**, 65 tables, 2 min 16 s (drill log in `infra/RUNBOOK.md`).
 - **Credentials:** the owner password was reset after it appeared in a chat transcript (2026-12-14). Owner connections live only in the private `.env` and GitHub secrets, never in the apps.
 - ⚑ **Revisit:** a paid Neon plan gives real point-in-time recovery once there is revenue; then the nightly copy becomes the second line of defence.
+
+### D-076 The worker runs on GitHub Actions for now (2026-12-14)
+
+**Your answer:** no budget yet for a paid worker host ($5–7 a month).
+
+- **How:** `.github/workflows/worker.yml` runs one worker pass every 10 minutes (`pnpm --filter @techverse/worker pass`, the new `--once` mode): it runs the housing snapshot and rent reminders, empties the outbox, then exits. The repository is public, so GitHub's runners cost nothing. A pass can also be started by hand (Actions → Worker → Run workflow).
+- **Trade-off:** a payment reaches TG Management, and a verification gets back to the payer, within about 10 minutes instead of seconds. GitHub can delay scheduled runs by several minutes when busy, so 15–20 minutes at worst. Reminders and the naira rate aren't affected in practice.
+- **Safety:** passes never overlap (one `concurrency` group), and delivery was already idempotent. The pass uses the `worker` login (`tv_worker` only), stored as the `WORKER_DATABASE_URL` repository secret.
+- **Public logs:** this repository's Actions logs are public. With `WORKER_PUBLIC_LOGS=1` the worker logs counts, event types and IDs only; error messages stay in the database (`OutboxEvent.lastError`).
+- ⚑ **GitHub's rules:** Actions are meant for building, testing and deploying a project. A short scheduled job like this is common, but running a production service there is a grey area GitHub could restrict. **Move to an always-on host when there's money** (no code change: `pnpm --filter @techverse/worker start` with the same setting, then delete the workflow).
+- ⚑ **Inactivity:** GitHub pauses scheduled workflows in a public repository after 60 days with no commits. Any push, or re-enabling the workflow, restarts it.
+- **Second admin:** on 2026-12-14 cxdemxn@gmail.com was added as an admin of all three apps by a one-off owner script (audit action `staff.added`, actor `system:owner-script`), because nobody could sign in yet to use the Team page. Everyone else is added from the Team pages.

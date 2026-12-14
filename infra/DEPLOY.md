@@ -24,7 +24,7 @@ Until the domain is bought, the apps can run on their `*.vercel.app` addresses: 
 | Email (Gmail SMTP, D-073) | Works locally. **Set in each Vercel project.**                                    | `SMTP_*`, `MAIL_FROM`                                                    |
 | Google sign-in (D-067)    | Keys exist. **Add the live redirect URLs.**                                       | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (TechVerse, TG Housing)       |
 | Vercel                    | **Live** (2026-12-14): techverse-one, tg-housing, tg-management-eta `.vercel.app` | this file, below                                                         |
-| Worker host               | **Not set up.** Database login `worker` ready (2026-12-14).                       | `infra/env/worker.env.example`                                           |
+| Worker host               | **Live (free), 2026-12-14:** GitHub Actions pass every 10 minutes (D-076).        | `infra/env/worker.env.example`                                           |
 | Error tracking (D-060)    | **Not set up.** JSON logs until then.                                             | to be added with the service                                             |
 | Video streaming (D-045)   | **Not set up.** Listings use photos.                                              | `STREAM_CUSTOMER_CODE`                                                   |
 | Domain                    | **Not bought.** Vercel addresses until then.                                      | DNS at the registrar                                                     |
@@ -84,6 +84,8 @@ It prints a one-time set-password link (valid 48 hours). Send it to the first ad
 Migrations must be **additive (expand → contract)**, so the previous deployment keeps working against the new schema. This is what makes an instant rollback safe. Drop a column only in a later release, once nothing reads it.
 
 ## Worker
+
+**Today (D-076):** `.github/workflows/worker.yml` runs `pnpm --filter @techverse/worker pass` every 10 minutes with the `WORKER_DATABASE_URL` repository secret. The rest of this section is for an always-on host later.
 
 - **Command:** `pnpm install --frozen-lockfile && pnpm db:generate && pnpm --filter @techverse/worker start`
 - **Environment:** `infra/env/worker.env.example` (`WORKER_DATABASE_URL` uses the `tv_worker` role).
