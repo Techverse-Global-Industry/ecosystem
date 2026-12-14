@@ -470,3 +470,11 @@ You asked what `packages/domain/staff` is. It's the code behind the **Team** pag
 - The bucket stays private. Files are uploaded by the apps' servers, never straight from the browser, so the bucket has **no CORS rules**. That is the tightest setting. Reads go through the existing authorization routes; project downloads use a signed link capped at 15 minutes.
 - Uploads use `If-None-Match: *`, so an existing object is never overwritten, the same as the local driver.
 - Verified live against `techverse-staging`: round trip, overwrite refused (412), signed link 200, unsigned request refused, delete.
+
+## D-075 — Neon free plan + nightly backup to R2 (2026-12-14)
+
+- **Database host:** Neon free plan, Frankfurt, PostgreSQL 18. Two branches: `production` (default) and `staging`. Migrations go to staging first, then production.
+- **Gap:** the free plan only rewinds 6 hours, not the point-in-time recovery CLAUDE.md asks for. Covered by `.github/workflows/db-backup.yml`: a full `pg_dump` of production every night at 02:30 Benin time, uploaded to the private `techverse-backups` bucket with its own key, limited to that bucket. Copies are kept 30 days (bucket lifecycle rule).
+- **Restore test:** run the workflow by hand with *restore_test* ticked; it restores that copy into **staging** (wiping staging) and checks the tables came back.
+- **Credentials:** the owner password was reset after it appeared in a chat transcript (2026-12-14). Owner connections live only in the private `.env` and GitHub secrets, never in the apps.
+- ⚑ **Revisit:** a paid Neon plan gives real point-in-time recovery once there is revenue; then the nightly copy becomes the second line of defence.

@@ -1,0 +1,74 @@
+name: Database backup
+
+# Nightly full copy of the production database to the private R2 bucket (D-073).
+# Neon's free plan only rewinds 6 hours, so this is the real recovery path.
+# Copies older than 30 days are removed by the bucket's lifecycle rule.
+#
+# Secrets (repository level):
+#   BACKUP_DATABASE_URL         production owner connection (direct, not the pooler)
+#   RESTORE_TEST_DATABASE_URL   staging owner connection, only for the restore test
+#   R2_ACCOUNT_ID               Cloudflare account id
+#   BACKUP_R2_ACCESS_KEY_ID     key limited to the backup bucket
+#   BACKUP_R2_SECRET_ACCESS_KEY
+on:
+  schedule:
+    - cron: "30 1 * * *" # 01:30 UTC = 02:30 in Benin
+  workflow_dispatch:
+    inputs:
+      restore_test:
+        description: Also restore this copy into STAGING (wipes staging data)
+        type: boolean
+        default: false
+
+concurrency: db-backup
+
+env:
+  BUCKET: techverse-backups
+  PG_MAJOR: "18"
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Install PostgreSQL client
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-$PG_MAJOR
+          echo "/usr/lib/postgresql/$PG_MAJOR/bin" >> "$GITHUB_PATH"
+
+      - name: Dump production
+        env:
+          DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+        run: |
+          FILE="techverse-$(date -u +%Y-%m-%dT%H%M%SZ).dump"
+          echo "FILE=$FILE" >> "$GITHUB_ENV"
+          # Neon may be asleep: retry the first connection.
+          for i in 1 2 3; do psql "$DATABASE_URL" -tAc 'select 1' && break; sleep 10; done
+          pg_dump "$DATABASE_URL" --format=custom --compress=9 --file="$FILE"
+          pg_restore --list "$FILE" > /dev/null   # fails if the file is unreadable
+          ls -lh "$FILE"
+
+      - name: Upload to R2
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+        run: |
+          aws s3 cp "$FILE" "s3://$BUCKET/production/$FILE" --endpoint-url "$ENDPOINT"
+          aws s3 ls "s3://$BUCKET/production/$FILE" --endpoint-url "$ENDPOINT"
+
+      - name: Restore into staging and check it
+        if: ${{ inputs.restore_test }}
+        env:
+          TARGET: ${{ secrets.RESTORE_TEST_DATABASE_URL }}
+        run: |
+          for i in 1 2 3; do psql "$TARGET" -tAc 'select 1' && break; sleep 10; done
+          pg_restore --dbname="$TARGET" --clean --if-exists --exit-on-error "$FILE"
+          TABLES=$(psql "$TARGET" -tAc "select count(*) from information_schema.tables where table_schema in ('identity','platform','techverse','housing','management') and table_type='BASE TABLE'")
+          echo "Restored tables: $TABLES"
+          test "$TABLES" -ge 60
