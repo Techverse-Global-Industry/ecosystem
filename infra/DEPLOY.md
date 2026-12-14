@@ -16,27 +16,29 @@ Until the domain is bought, the apps can run on their `*.vercel.app` addresses: 
 
 ## Services and their status
 
-| Service                   | Status (2026-12-14)                                                | Settings                                                                 |
-| ------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------ |
-| Database (Neon)           | **Live.** Production migrated. Free plan: 6-hour rewind only.      | per-app login roles (`infra/db/README.md`) → each app's `DATABASE_URL`   |
-| Nightly backup            | **Live.** Restore test into staging passed.                        | GitHub secrets listed in `.github/workflows/db-backup.yml`               |
-| File storage (R2)         | Code done, staging bucket tested. **Production bucket to create.** | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` |
-| Email (Gmail SMTP, D-073) | Works locally. **Set in each Vercel project.**                     | `SMTP_*`, `MAIL_FROM`                                                    |
-| Google sign-in (D-067)    | Keys exist. **Add the live redirect URLs.**                        | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (TechVerse, TG Housing)       |
-| Vercel                    | **Not set up.**                                                    | this file, below                                                         |
-| Worker host               | **Not set up.**                                                    | `infra/env/worker.env.example`                                           |
-| Error tracking (D-060)    | **Not set up.** JSON logs until then.                              | to be added with the service                                             |
-| Video streaming (D-045)   | **Not set up.** Listings use photos.                               | `STREAM_CUSTOMER_CODE`                                                   |
-| Domain                    | **Not bought.** Vercel addresses until then.                       | DNS at the registrar                                                     |
+| Service                   | Status (2026-12-14)                                                               | Settings                                                                 |
+| ------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Database (Neon)           | **Live.** Production migrated. Free plan: 6-hour rewind only.                     | per-app login roles (`infra/db/README.md`) → each app's `DATABASE_URL`   |
+| Nightly backup            | **Live.** Restore test into staging passed.                                       | GitHub secrets listed in `.github/workflows/db-backup.yml`               |
+| File storage (R2)         | Code done, staging bucket tested. **Production bucket to create.**                | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` |
+| Email (Gmail SMTP, D-073) | Works locally. **Set in each Vercel project.**                                    | `SMTP_*`, `MAIL_FROM`                                                    |
+| Google sign-in (D-067)    | Keys exist. **Add the live redirect URLs.**                                       | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (TechVerse, TG Housing)       |
+| Vercel                    | **Live** (2026-12-14): techverse-one, tg-housing, tg-management-eta `.vercel.app` | this file, below                                                         |
+| Worker host               | **Not set up.** Database login `worker` ready (2026-12-14).                       | `infra/env/worker.env.example`                                           |
+| Error tracking (D-060)    | **Not set up.** JSON logs until then.                                             | to be added with the service                                             |
+| Video streaming (D-045)   | **Not set up.** Listings use photos.                                              | `STREAM_CUSTOMER_CODE`                                                   |
+| Domain                    | **Not bought.** Vercel addresses until then.                                      | DNS at the registrar                                                     |
 
 Google redirect URL to register per app: `<BETTER_AUTH_URL>/api/auth/callback/google`.
 
 ## First run on a new database (once per environment)
 
+Don't put `--` before the options: pnpm 10 passes it through and the script refuses it. Production was bootstrapped on 2026-12-14 (Captaink).
+
 After `pnpm db:deploy`, create the ledger setup and the first admin. Use the migration (owner) connection string, because the app roles can't create admins:
 
 ```bash
-BOOTSTRAP_DATABASE_URL=… pnpm --filter @techverse/worker bootstrap -- \
+BOOTSTRAP_DATABASE_URL=… pnpm --filter @techverse/worker bootstrap \
   --email <first admin's email> --name "<their name>" \
   --management-url https://manage.techverseglobal.com \
   --whatsapp https://chat.whatsapp.com/HLcKwvcS1hd1dyIHQQCoTi

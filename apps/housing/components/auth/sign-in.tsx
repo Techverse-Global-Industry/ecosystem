@@ -9,7 +9,7 @@ export function SignIn({ next, google }: { next: string; google?: boolean }) {
     <>
       {google && (
         <GoogleButton
-          label={"Continue with Google"}
+          label={t.continueGoogle}
           onClick={() =>
             authClient.signIn.social({
               provider: "google",

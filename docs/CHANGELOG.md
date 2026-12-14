@@ -1,5 +1,13 @@
 # Changelog
 
+## First deploy (2026-12-14)
+
+- **Live on Vercel:** TechVerse https://techverse-one.vercel.app, TG Housing https://tg-housing.vercel.app, TG Management https://tg-management-eta.vercel.app. Each app connects with its own database login.
+- **First admin on production:** Captaink, with the TechVerse Global and TG Housing businesses, the ledger categories and the WhatsApp link. The set-password link points to the `-eta` Management address.
+- **Fixed:** the bootstrap's transaction now allows 2 minutes. Prisma's 5-second default timed out from outside Frankfurt (it rolled back cleanly). The documented command no longer has a `--`, which pnpm 10 passes through to the script.
+- **Fixed:** the Google button on the TechVerse and TG Housing sign-in and sign-up pages now follows the language (it stayed in English).
+- **Worker:** its production database login is ready and tested; it waits for a host (`docs/LAUNCH.md` step 7).
+
 ## Launch services and a launch tracker (2026-12-14)
 
 - **File storage (D-074):** Cloudflare R2 driver in `platform/storage`, used when the four `R2_*` settings are present. Private bucket, no CORS, existing files never overwritten, project downloads by signed links of 15 minutes or less. Tested live against the staging bucket.

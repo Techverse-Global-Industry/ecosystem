@@ -1,7 +1,7 @@
 /**
  * One-time production setup (D-066). Run once against a fresh, migrated database:
  *
- *   BOOTSTRAP_DATABASE_URL=… pnpm --filter @techverse/worker bootstrap -- \
+ *   BOOTSTRAP_DATABASE_URL=… pnpm --filter @techverse/worker bootstrap \
  *     --email first.admin@example.com --name "First Admin" \
  *     --management-url https://manage.techverseglobal.com \
  *     --whatsapp https://chat.whatsapp.com/…
@@ -62,62 +62,70 @@ export async function bootstrap(db: Db, opts: BootstrapOptions) {
     throw new Error("--whatsapp must be a https://chat.whatsapp.com/… invite link");
   const actor = systemActor("bootstrap");
 
-  return db.$transaction(async (tx) => {
-    for (const b of BUSINESSES)
-      await tx.businessEntity.upsert({ where: { code: b.code }, create: b, update: {} });
-    for (const c of CATEGORIES)
-      await tx.transactionCategory.upsert({ where: { slug: c.slug }, create: c, update: {} });
+  return db.$transaction(
+    async (tx) => {
+      for (const b of BUSINESSES)
+        await tx.businessEntity.upsert({ where: { code: b.code }, create: b, update: {} });
+      for (const c of CATEGORIES)
+        await tx.transactionCategory.upsert({ where: { slug: c.slug }, create: c, update: {} });
 
-    if (opts.whatsapp && !(await tx.communityLink.findFirst({ where: { url: opts.whatsapp } }))) {
-      await tx.communityLink.updateMany({ where: { isPrimary: true }, data: { isPrimary: false } });
-      await tx.communityLink.create({
-        data: {
-          label: "TechVerse WhatsApp community",
-          url: opts.whatsapp,
-          platform: "whatsapp",
-          isPrimary: true,
-          publication: "PUBLISHED",
+      if (opts.whatsapp && !(await tx.communityLink.findFirst({ where: { url: opts.whatsapp } }))) {
+        await tx.communityLink.updateMany({
+          where: { isPrimary: true },
+          data: { isPrimary: false },
+        });
+        await tx.communityLink.create({
+          data: {
+            label: "TechVerse WhatsApp community",
+            url: opts.whatsapp,
+            platform: "whatsapp",
+            isPrimary: true,
+            publication: "PUBLISHED",
+          },
+        });
+      }
+
+      const others = await tx.roleMembership.count({
+        where: {
+          app: "MANAGEMENT",
+          role: "MANAGEMENT_ADMIN",
+          revokedAt: null,
+          user: { email: { not: email } },
         },
       });
-    }
+      if (others > 0)
+        throw new Error(
+          "TG Management already has admins. Add people from the Team page instead of bootstrapping.",
+        );
 
-    const others = await tx.roleMembership.count({
-      where: {
-        app: "MANAGEMENT",
-        role: "MANAGEMENT_ADMIN",
-        revokedAt: null,
-        user: { email: { not: email } },
-      },
-    });
-    if (others > 0)
-      throw new Error(
-        "TG Management already has admins. Add people from the Team page instead of bootstrapping.",
-      );
-
-    const user =
-      (await tx.user.findUnique({ where: { email } })) ??
-      (await tx.user.create({ data: { email, displayName: opts.name.trim() } }));
-    for (const [app, role] of FIRST_ADMIN_ROLES)
-      await tx.roleMembership.upsert({
-        where: { userId_app_role: { userId: user.id, app, role } },
-        create: { userId: user.id, app, role },
-        update: { revokedAt: null },
+      const user =
+        (await tx.user.findUnique({ where: { email } })) ??
+        (await tx.user.create({ data: { email, displayName: opts.name.trim() } }));
+      for (const [app, role] of FIRST_ADMIN_ROLES)
+        await tx.roleMembership.upsert({
+          where: { userId_app_role: { userId: user.id, app, role } },
+          create: { userId: user.id, app, role },
+          update: { revokedAt: null },
+        });
+      await tx.adminProfile.upsert({
+        where: { userId: user.id },
+        create: { userId: user.id, fullName: user.displayName },
+        update: {},
       });
-    await tx.adminProfile.upsert({
-      where: { userId: user.id },
-      create: { userId: user.id, fullName: user.displayName },
-      update: {},
-    });
-    await writeAudit(tx, {
-      app: "MANAGEMENT",
-      actor,
-      action: "staff.bootstrapped",
-      targetType: "User",
-      targetId: user.id,
-      after: { email, roles: FIRST_ADMIN_ROLES.map(([a, r]) => `${a}:${r}`) },
-    });
-    return user;
-  });
+      await writeAudit(tx, {
+        app: "MANAGEMENT",
+        actor,
+        action: "staff.bootstrapped",
+        targetType: "User",
+        targetId: user.id,
+        after: { email, roles: FIRST_ADMIN_ROLES.map(([a, r]) => `${a}:${r}`) },
+      });
+      return user;
+      // About 30 small writes; from outside the database's region each is a round trip,
+      // so Prisma's 5-second default is too short. Still one all-or-nothing transaction.
+    },
+    { timeout: 120_000, maxWait: 20_000 },
+  );
 }
 
 async function main() {
@@ -133,7 +141,7 @@ async function main() {
   const managementUrl = values["management-url"] ?? process.env.MANAGEMENT_URL;
   if (!url || !values.email || !values.name || !managementUrl) {
     console.error(
-      "Usage: BOOTSTRAP_DATABASE_URL=… pnpm --filter @techverse/worker bootstrap -- --email … --name … --management-url https://… [--whatsapp https://chat.whatsapp.com/…]",
+      "Usage: BOOTSTRAP_DATABASE_URL=… pnpm --filter @techverse/worker bootstrap --email … --name … --management-url https://… [--whatsapp https://chat.whatsapp.com/…]",
     );
     process.exit(2);
   }
