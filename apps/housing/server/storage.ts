@@ -1,7 +1,16 @@
 import "server-only";
 import path from "node:path";
-import { createLocalStorage, type ObjectStorage } from "@techverse/platform-storage";
+import {
+  createLocalStorage,
+  createR2Storage,
+  r2ConfigFromEnv,
+  type ObjectStorage,
+} from "@techverse/platform-storage";
 
-/** Private object storage (local disk in development; R2 once approved — D-036). */
-const root = process.env.STORAGE_LOCAL_DIR ?? path.resolve(process.cwd(), "../../.storage");
-export const storage: ObjectStorage = createLocalStorage(root);
+/** Private object storage: Cloudflare R2 when its R2_* settings exist, else local disk (development). */
+const r2 = r2ConfigFromEnv(process.env);
+export const storage: ObjectStorage = r2
+  ? createR2Storage(r2)
+  : createLocalStorage(
+      process.env.STORAGE_LOCAL_DIR ?? path.resolve(process.cwd(), "../../.storage"),
+    );

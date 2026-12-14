@@ -5,7 +5,12 @@
  */
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createLocalStorage, newObjectKey } from "@techverse/platform-storage";
+import {
+  createLocalStorage,
+  createR2Storage,
+  newObjectKey,
+  r2ConfigFromEnv,
+} from "@techverse/platform-storage";
 import type { Db } from "../src/index.ts";
 
 const root =
@@ -36,7 +41,8 @@ function samplePdf(title: string): Uint8Array {
 }
 
 export async function seedExtras(db: Db) {
-  const storage = createLocalStorage(root);
+  const r2 = r2ConfigFromEnv(process.env);
+  const storage = r2 ? createR2Storage(r2) : createLocalStorage(root);
   const projects = await db.project.findMany({ where: { files: { none: {} } } });
   for (const p of projects) {
     const bytes = samplePdf(p.title);

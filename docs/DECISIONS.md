@@ -463,3 +463,10 @@ You asked what `packages/domain/staff` is. It's the code behind the **Team** pag
 - **Limits:** Gmail allows about 500 emails a day, which is plenty for password resets. Mail from a Gmail address can land in spam more often than mail from your own domain.
 - **No password set:** emails are only logged, as before (D-029). Admins can still make reset links from the Team pages.
 - ⚑ **Needs you:** the Gmail app password, in `.env.local` locally and in each Vercel project. Not in chat.
+
+## D-074 — Cloudflare R2 storage driver (2026-12-14)
+
+- `platform/storage` gains `createR2Storage` (S3 API signed with `aws4fetch`). Each app, and the seed, uses R2 when all four `R2_*` settings are present, and local disk otherwise.
+- The bucket stays private. Files are uploaded by the apps' servers, never straight from the browser, so the bucket has **no CORS rules**. That is the tightest setting. Reads go through the existing authorization routes; project downloads use a signed link capped at 15 minutes.
+- Uploads use `If-None-Match: *`, so an existing object is never overwritten, the same as the local driver.
+- Verified live against `techverse-staging`: round trip, overwrite refused (412), signed link 200, unsigned request refused, delete.
