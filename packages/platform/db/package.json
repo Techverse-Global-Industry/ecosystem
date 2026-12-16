@@ -30,7 +30,7 @@
     "@types/pg": "^8.15.0",
     "prisma": "7.10.1",
     "tsx": "^4.20.0",
-    "typescript": "~5.9.3",
+    "typescript": "~6.0.3",
     "vitest": "^3.2.0",
     "@techverse/platform-storage": "workspace:*"
   }

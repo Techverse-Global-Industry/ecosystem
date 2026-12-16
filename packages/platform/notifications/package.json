@@ -19,7 +19,7 @@
     "@techverse/config": "workspace:*",
     "@types/node": "^22.0.0",
     "@types/nodemailer": "^8.0.2",
-    "typescript": "~5.9.3",
+    "typescript": "~6.0.3",
     "vitest": "^3.2.0"
   }
 }
