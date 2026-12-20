@@ -29,7 +29,7 @@
     "@types/node": "^22.0.0",
     "@types/pg": "^8.15.0",
     "prisma": "7.10.1",
-    "tsx": "^4.20.0",
+    "tsx": "^4.23.16",
     "typescript": "~5.9.3",
     "vitest": "^3.2.0",
     "@techverse/platform-storage": "workspace:*"
