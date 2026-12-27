@@ -15,7 +15,7 @@
     "@node-rs/argon2": "^2.0.2",
     "@techverse/platform-db": "workspace:*",
     "@techverse/platform-notifications": "workspace:*",
-    "better-auth": "1.7.30"
+    "better-auth": "1.7.32"
   },
   "devDependencies": {
     "@techverse/config": "workspace:*",
