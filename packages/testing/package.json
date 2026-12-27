@@ -22,11 +22,11 @@
     "pg": "^8.16.3"
   },
   "devDependencies": {
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.66.1",
     "@techverse/config": "workspace:*",
     "@types/node": "^22.0.0",
     "@types/pg": "^8.15.0",
-    "tsx": "^4.20.0",
+    "tsx": "^4.23.16",
     "typescript": "~5.9.3",
     "vitest": "^3.2.0"
   }
